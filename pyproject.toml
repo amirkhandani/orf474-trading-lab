@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orf474-trading-lab"
+version = "1.0.0"
+description = "ORF 474 Trading Lab: a card-market simulator for trading bots"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+docs = ["Markdown>=3.5"]
+
+[project.scripts]
+trading-lab = "trading_simulator.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["trading_simulator*"]
+
+[tool.setuptools.package-data]
+trading_simulator = ["markets/*", "web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

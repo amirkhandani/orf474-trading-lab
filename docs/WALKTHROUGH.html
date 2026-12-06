@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trading Lab · ORF 474</title><style>/* Course palette (context/slide_style.md): Princeton orange, ink, tan, cream, slate blue. */
+:root{--orange:#E77500;--orange-dark:#D06A00;--brown:#B36B00;--ink:#1A1A1A;--grey:#555555;--tan:#F5D9BC;--cream:#FBEEE0;
+--panel:#F7F7F7;--border:#999999;--card:#FFFDF8;--slate:#3D6E9E;--line:#E9E2D6;
+--fg:var(--ink);--muted:var(--grey);--bg:#FFFFFF;--accent:var(--orange);--tint:var(--cream);
+--mean:var(--ink);--bid:var(--slate);--ask:var(--orange-dark);--vwap:var(--ink);--pos:var(--slate);--neg:var(--orange-dark)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 'Times New Roman',Times,Georgia,serif}
+.rp-page{max-width:70rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+.rp h2{font-size:1.35rem;margin:0 0 .2rem;color:var(--orange)}.rp h3{font-size:1.08rem;margin:0 0 .5rem;color:var(--orange)}
+.rp h4{font-size:.98rem;margin:.8rem 0 .3rem;color:var(--brown);font-weight:normal;font-style:italic}
+.rp-head p{margin:.2rem 0}
+.rp-note{background:var(--tan);border-radius:6px;padding:.4rem .6rem;font-size:.95rem}
+.rp-muted{color:var(--muted)}
+.rp-stack{margin:1rem 0;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem}
+.rp-stack figcaption{margin-bottom:.3rem}
+.rp-panel{border-top:1px solid var(--line);padding-top:.2rem}
+.rp-panel .rp-axis-title{font-weight:bold;font-style:normal;color:var(--orange);font-size:1rem}
+.rp-legend{display:flex;flex-wrap:wrap;gap:.25rem .9rem;font-weight:normal;color:var(--grey);font-size:.9rem;margin:.2rem 0}
+.rp-legend i{display:inline-block;width:16px;height:3px;margin-right:5px;vertical-align:middle;border-radius:2px}
+.k-mean{background:var(--mean)}.k-bid{background:var(--bid)}.k-ask{background:var(--ask)}
+.k-vwap{background:var(--vwap);height:7px!important;width:7px!important;border-radius:50%!important}
+.k-buyv,.k-sellv,.k-crossv{height:10px!important;width:10px!important;border-radius:1px!important}
+.k-buyv{background:var(--slate)}.k-sellv{background:var(--orange)}.k-crossv{background:var(--border)}
+.rp-chart{width:100%;height:auto;display:block;cursor:crosshair}
+.rp-grid{stroke:var(--line);stroke-width:1}.rp-zero{stroke:var(--border);stroke-width:1}
+.rp-target{stroke:var(--orange);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
+.rp-axis{fill:var(--grey);font:12px 'Times New Roman',Times,serif}
+.rp-axis-name{fill:var(--brown);font:italic 12px 'Times New Roman',Times,serif}
+.rp-cursor{stroke:var(--ink);stroke-width:1.5;opacity:.45}
+.s-mean{fill:none;stroke:var(--mean);stroke-width:1.8}.s-bid{fill:none;stroke:var(--bid);stroke-width:1.4}.s-ask{fill:none;stroke:var(--ask);stroke-width:1.4}
+.s-vwap{fill:var(--vwap)}.s-buyv{fill:var(--slate)}.s-sellv{fill:var(--orange)}.s-crossv{fill:var(--border)}
+.s-trader{fill:none;stroke-linejoin:round}
+.rp-controls{display:flex;align-items:center;gap:.6rem;position:sticky;top:0;background:var(--bg);padding:.5rem 0;z-index:2;border-bottom:2px solid var(--orange)}
+.rp-controls button{font:inherit;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:6px;padding:.2rem .7rem;cursor:pointer}
+.rp-controls button:hover{border-color:var(--orange);color:var(--orange)}
+.rp-slider{flex:1;accent-color:var(--orange)}.rp-label{min-width:7.5rem;font-weight:bold;text-align:right}
+.rp-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem;margin:.8rem 0}
+.rp-card p{margin:.3rem 0}
+.rp-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+.rp-table{border-collapse:collapse;width:100%;font-size:.95rem}
+.rp-table th,.rp-table td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+.rp-table th{background:var(--tan);color:var(--ink);font-weight:bold}
+.rp-table tbody tr:nth-child(even) td{background:var(--cream)}
+.rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.rp-table tr.rp-me td{background:var(--tan);font-weight:bold}
+.rp-book{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.rp-list{margin:.2rem 0;padding-left:1.2rem}
+.rp-tag{font-size:.8rem;background:var(--orange);color:#fff;border-radius:4px;padding:0 .35rem;vertical-align:middle}
+.rp-packet{background:var(--slate)}
+.rp-fields td:first-child{width:9rem}.rp-fields td:nth-child(2){width:6rem;font-variant-numeric:tabular-nums;font-weight:bold}
+.rp-axis-title{font-size:.92rem;color:var(--brown);font-style:italic;margin:.2rem 0 0 .2rem}
+.rp-sub{display:block;font-weight:normal;font-size:.9rem;color:var(--grey)}
+.rp-off{display:none}
+.rp-toggle button{font:inherit;font-size:.9rem;border:1px solid var(--border);background:#fff;color:var(--fg);border-radius:999px;padding:0 .6rem;cursor:pointer;display:inline-flex;align-items:center}
+.rp-toggle button[aria-pressed=false]{opacity:.4;text-decoration:line-through}
+.rp-toggle i{display:inline-block;width:14px;height:3px;margin-right:5px;border-radius:2px}
+@media (max-width:820px){.rp-cols{grid-template-columns:1fr}}
+code{font:.85em ui-monospace,Menlo,monospace;background:var(--cream);padding:.05em .3em;border-radius:3px}
+.rp-band-me{fill:var(--orange);opacity:.13}.rp-band-inf{fill:var(--slate);opacity:.12}
+.k-band-me,.k-band-inf{height:10px!important;width:14px!important;border-radius:1px!important}
+.k-band-me{background:rgba(231,117,0,.25)}.k-band-inf{background:rgba(61,110,158,.22)}
+path.rp-hot{stroke-width:3.6px!important}
+.rp-tip{position:absolute;display:none;pointer-events:none;z-index:3;max-width:26rem;background:#fff;border:1px solid var(--border);
+border-left:3px solid var(--orange);border-radius:4px;padding:.3rem .5rem;font-size:.88rem;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.rp-tip .rp-pos{color:var(--slate)}.rp-tip .rp-neg{color:var(--orange-dark)}.rp-tip-pk{color:var(--slate)}
+body{display:grid;grid-template-columns:15rem 1fr;min-height:100vh}
+.nav{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:3px solid var(--orange);padding:1.2rem 1rem;background:var(--cream)}
+.nav a{display:block;color:var(--fg);text-decoration:none;padding:.3rem .5rem;border-radius:6px;font-size:1rem}
+.nav a:hover{background:var(--tan);color:var(--orange-dark)}
+.nav .brand{font-weight:bold;font-size:1.15rem;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;color:var(--orange)}
+.nav .brand span{display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:6px;background:var(--orange);color:#fff}
+.nav .brand small{display:block;width:100%;font-weight:normal;color:var(--grey);font-size:.88rem;margin-left:2.3rem;margin-top:-.4rem}
+.nav .foot{font-size:.85rem;color:var(--grey);margin-top:1.5rem}
+.guide{max-width:62rem;padding:2rem 2.2rem 6rem;font-size:18px;line-height:1.55}
+.guide h1{font-size:2.4rem;line-height:1.1;margin:.2rem 0 1rem;color:var(--orange)}
+.guide h2{font-size:1.7rem;margin:3rem 0 .8rem;padding-top:1rem;border-top:3px solid var(--orange);color:var(--orange)}
+.guide h3{font-size:1.25rem;margin:1.8rem 0 .5rem;color:var(--brown)}
+.guide p,.guide li{max-width:46rem}
+.guide li{margin:.2rem 0}
+.guide strong{color:var(--ink)}
+.guide table:not(.rp-table){border-collapse:collapse;margin:.8rem 0 1.2rem;font-size:.98rem;display:block;overflow-x:auto}
+.guide table:not(.rp-table) th,.guide table:not(.rp-table) td{text-align:left;padding:.4rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+.guide table:not(.rp-table) th{background:var(--tan);font-weight:bold}
+.guide table:not(.rp-table) tbody tr:nth-child(even) td{background:var(--cream)}
+.guide pre{background:var(--panel);border-left:3px solid var(--orange);border-radius:4px;padding:.8rem 1rem;overflow-x:auto;font-size:.86rem;line-height:1.5}
+.guide pre code{background:none;padding:0}
+.guide a{color:var(--orange-dark)}
+.guide blockquote{margin:1rem 0;padding:.5rem 1rem;background:var(--cream);border-left:4px solid var(--orange)}
+.results{display:grid;grid-template-columns:1.3fr 1fr;gap:1rem;align-items:start}
+.results figure{margin:0}.results figcaption{font-size:.95rem;margin-bottom:.3rem}
+.s-gain{fill:var(--slate)}.s-loss{fill:var(--orange)}
+#replay{margin:1rem 0;outline:none}
+.guide .rp-head h2{border:0;margin:0;padding:0;font-size:1.2rem}
+@media (max-width:900px){body{display:block}.nav{position:static;height:auto;border-right:0;border-bottom:3px solid var(--orange)}
+.nav a{display:inline-block}.guide{padding:1.2rem 1rem 4rem}.results{grid-template-columns:1fr}}
+@media print{.nav{display:none}body{display:block}}
+.guide .rp-card h3{margin-top:0}
+.hero{margin:-.5rem 0 1.5rem}
+.hero h1{margin-bottom:.2rem}
+.hero p{font-size:1.1rem;margin:0 0 .8rem;max-width:46rem}
+.hero p:last-of-type{margin-bottom:1.1rem}
+.hero-stage{background:var(--card);border:1px solid var(--border);border-top:4px solid var(--orange);border-radius:10px;padding:.6rem .8rem .3rem}
+.hero-svg{width:100%;height:auto;display:block}
+.hero-svg text{font-family:'Times New Roman',Times,serif}
+.hero-bar{display:flex;align-items:center;gap:.5rem;margin:.2rem .2rem .1rem}
+.hero-bar button{font:inherit;font-size:1rem;min-width:2.4rem;border:1px solid var(--border);background:#fff;color:var(--ink);border-radius:6px;padding:.1rem .6rem;cursor:pointer}
+.hero-bar button:hover{border-color:var(--orange);color:var(--orange)}
+.hero-bar .hero-play{background:var(--orange);border-color:var(--orange);color:#fff;min-width:5.5rem}
+.hero-bar .hero-play:hover{background:var(--orange-dark);color:#fff}
+.hero-bar input{flex:1;accent-color:var(--orange)}
+.hero-bar .hero-round{min-width:6.5rem;text-align:right;font-weight:bold;font-variant-numeric:tabular-nums}
+.hero-caption{font-size:.98rem;color:var(--grey);min-height:2.6em;margin:.3rem .2rem .5rem}
+.hero-slot rect{stroke:var(--border);stroke-width:1}
+.hero-back{fill:var(--tan)}
+.hero-face rect{fill:#fff}
+.hero-face text{font-weight:bold;font-size:13px;fill:var(--ink)}
+.hero-face text.hero-red{fill:var(--orange-dark)}
+.hero-up .hero-back{opacity:0}
+.hero-target>rect,.hero-target .hero-face rect{stroke:var(--orange);stroke-width:2}
+.hero-pays{font-size:10px;fill:var(--orange);text-transform:uppercase;letter-spacing:.05em;font-weight:bold}
+.hero-wire{stroke:var(--tan);stroke-width:1.5}
+.hero-node{stroke:#fff;stroke-width:3}
+.hero-name{font-weight:bold;font-size:15px;fill:var(--ink)}
+.hero-stat{font-size:13px;fill:var(--grey);font-variant-numeric:tabular-nums}
+.hero-stat .hero-pos{fill:var(--slate);font-weight:bold}.hero-stat .hero-neg{fill:var(--orange-dark);font-weight:bold}
+.hero-gauge{fill:#fff;stroke:var(--border);stroke-width:1}
+.hero-gauge-zero{stroke:var(--grey);stroke-width:1}
+.hero-book{fill:var(--cream);stroke:var(--orange);stroke-width:2.5}
+.hero-book-label{font-size:12px;fill:var(--brown);text-transform:uppercase;letter-spacing:.08em}
+.hero-price{font-weight:bold;font-size:19px;fill:var(--ink);font-variant-numeric:tabular-nums}
+.hero-token{fill:#fff;stroke:var(--ink);stroke-width:1.6}
+.hero-token-text{font-size:10px;font-weight:bold;fill:var(--ink)}
+.hero-legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.92rem;color:var(--grey);margin:.4rem .2rem 0}
+.hero-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.hero-tline{stroke:var(--orange);stroke-dasharray:3 3;opacity:.6}
+.hero-value{fill:none;stroke:var(--ink);stroke-width:1.8}
+.hero-dot{fill:var(--ink)}
+.hero-vol{fill:var(--ink);opacity:.8}
+.hero-now{stroke:var(--ink);opacity:.35}
+.hero-axis{font-size:12px;fill:var(--grey)}
+.hero-axis-name{font-size:12px;fill:var(--brown);font-style:italic}
+.hero-baseline{stroke:var(--border);stroke-width:1}
+.hero-ring{fill:none;stroke:var(--slate);stroke-width:2;stroke-dasharray:4 3}
+.hero-info{font-size:13px;fill:var(--slate);font-style:italic;font-variant-numeric:tabular-nums}
+.auction-fig{margin:1rem 0;max-width:48rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.5rem .6rem}
+.auction-demand{fill:none;stroke:var(--slate);stroke-width:2.4}.auction-supply{fill:none;stroke:var(--orange);stroke-width:2.4}
+.auction-demand-t{fill:var(--slate);stroke:none}.auction-supply-t{fill:var(--orange-dark);stroke:none}
+.auction-name{font:bold 13px 'Times New Roman',Times,serif}
+.auction-lab{font:11px 'Times New Roman',Times,serif;fill:var(--grey)}
+.auction-range{stroke:var(--ink);stroke-width:5;opacity:.25}.auction-drop{stroke:var(--ink);stroke-dasharray:3 3;opacity:.5}
+.auction-dot{fill:var(--ink)}.auction-note{font:bold 13px 'Times New Roman',Times,serif;fill:var(--ink)}
+.auction-sub{font:12px 'Times New Roman',Times,serif;fill:var(--grey)}
+.draft{background:var(--tan);border-left:4px solid var(--orange);padding:.45rem .8rem;margin:0 0 1rem;font-size:1rem}
+</style></head><body>
+<aside class="nav"><a class="brand" href="#top"><span>T</span>Trading Lab<small>ORF 474</small></a><a href="#the-project-at-a-glance">The project at a glance</a><a href="#the-game">The game</a><a href="#how-the-market-clears">How the market clears</a><a href="#the-other-traders">The other traders</a><a href="#one-game-round-by-round">One game, round by round</a><a href="#how-the-starting-bot-does">How the starting bot does</a><a href="#your-bot">Your bot</a><a href="#tools">Tools</a><a href="#part-one-calibrating-the-mv-bot">Part One: calibrating the MV bot</a><a href="#part-two-learning-what-mv-misses">Part Two: learning what MV misses</a><a href="#rules-of-conduct">Rules of conduct</a><a href="#the-assignment-and-grading">The assignment and grading</a>
+<p class="foot">Built from the Trading Lab engine; the replay and results are real simulations.</p></aside>
+<main class="guide" id="top"><header class="hero"><p class="draft"><b>Draft for instructors.</b> The schedule, deliverables, market parameters and grading details are all provisional.</p><h1>Trading Lab</h1>
+<p>Welcome to the ORF 474 project! You'll write a trading bot for a simulated market in a card-based asset. You start from a structural model (a mean–variance market maker built on exact card counting) and calibrate it. Then you build a policy that <em>learns</em> from playing the market, and you measure what learning added.</p>
+<p>This guide covers the game, the market rules, the other traders, the tools and the assignment. It works offline. The interactive replay further down is a real recorded game.</p><div class="hero-stage" id="hero"></div></header><section><h2 id="the-project-at-a-glance">The project at a glance</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Part One: structural policy</th>
+<th>Part Two: learned policy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Weeks</strong></td>
+<td>0–5</td>
+<td>5–12, with a checkpoint in week 8</td>
+</tr>
+<tr>
+<td><strong>You build</strong></td>
+<td>A calibrated mean–variance (MV) market maker</td>
+<td>A policy with a component learned from simulated interaction</td>
+</tr>
+<tr>
+<td><strong>You hand in</strong></td>
+<td>A frozen <code>bot.py</code>, your calibration table and seeds, and a report of at most 5 pages</td>
+<td>A frozen <code>bot.py</code> with its weight files, the training code and command, and a report of at most 8 pages</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The big idea:</strong> a structural model wins where it is correctly specified. Learning pays where the model leaves something out. And this market is built so that the MV model <em>does</em> leave something out: an informed trader whose knowledge leaks into prices and order flow. In Part Two, your job is to find it, learn it and show what it's worth.</p>
+<p><strong>Two markets: learn on one, calibrate on the other.</strong></p>
+<ul>
+<li>The <strong>practice market</strong> is a glass box, for understanding how things work. Its settings are printed in this guide. Its replays show every trader's quotes, inventory, P&amp;L (profit and loss) and packets, and you can change any setting with <code>--set</code> to run "what if" experiments.</li>
+<li>The <strong>evaluation market</strong> is a black box, for calibration and grading. Same traders, same rules, but different parameter values, and those values are hidden. You can run your bot on it as often as you like. <strong>Calibrate and train on it directly.</strong> Its replays show only what your own bot saw.</li>
+<li>Grading runs the evaluation market on fresh seeds that you can't reproduce. So what counts is how well your bot does on that market in general, not on the particular games you tuned on.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Practice</th>
+<th>Evaluation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run your bot on it</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Read the other traders' settings</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Replay shows every trader</td>
+<td>yes</td>
+<td>your bot only</td>
+</tr>
+<tr>
+<td>Change settings with <code>--set</code></td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Used for grading</td>
+<td>no</td>
+<td>yes, on fresh seeds</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Grading in brief</strong> (details in the last section):</p>
+<ul>
+<li>Your bot plays alone against the evaluation market's bots on many fresh seeds.</li>
+<li><strong>Score = mean P&amp;L − γ × variance of P&amp;L</strong>, with γ = 0.01.</li>
+<li>The score is only part of your grade. Most of it is your method, experiments, reports and code.</li>
+</ul>
+</section><section><h2 id="the-game">The game</h2>
+<p><strong>The asset:</strong></p>
+<ul>
+<li>The deck is a shuffled standard deck of 52 cards.</li>
+<li>The asset pays the sum of the cards at positions <strong>12, 22, 32, 42 and 52</strong>: the <em>target</em> cards.</li>
+<li>Card values: ace = 1, number cards at face value, jack, queen and king = 10.</li>
+<li>So the payoff is between 5 and 50. Before any card is seen, it averages about <strong>$32.7</strong>, with a standard deviation (SD) of about <strong>$6.8</strong>.</li>
+</ul>
+<p><strong>Rounds:</strong></p>
+<ul>
+<li>In round <em>t</em>, card <em>t</em> is turned face up for everyone.</li>
+<li>There are <strong>51 trading rounds</strong>. After round 51, card 52 is revealed and the asset pays out.</li>
+</ul>
+<p><strong>Private information:</strong></p>
+<ul>
+<li>In any round where you have no live packet, there's a <strong>5%</strong> chance you privately see the <strong>next 4 cards</strong>, with their positions. That's your <em>packet</em>.</li>
+<li>The only other trader who ever gets packets is the <strong>informed trader</strong>. It gets them more often than you, and they're longer: 4 to 10 cards.</li>
+</ul>
+<p><strong>Accounts:</strong></p>
+<ul>
+<li>Everyone starts with zero cash and zero inventory (the number of units you hold). Short positions (negative inventory) and negative cash are allowed.</li>
+<li><strong>Final P&amp;L = cash + inventory × payoff.</strong></li>
+</ul>
+<p><strong>Limits:</strong></p>
+<ul>
+<li>Inventory must stay within <strong>±100 units</strong>.</li>
+<li>Each order is at most <strong>20 units</strong> per side.</li>
+<li>Prices are in <strong>whole cents</strong>. Bids are rounded down and asks up.</li>
+<li>Orders that would break a limit are cut down, and your bot is told why.</li>
+</ul>
+<p><strong>How uncertain the payoff is:</strong> each revealed card changes the odds for the target cards still hidden, and the uncertainty drops in steps as target cards come up. Typical SD of the payoff given the public cards:</p>
+<table>
+<thead>
+<tr>
+<th>Rounds</th>
+<th>1–11</th>
+<th>12–21</th>
+<th>22–31</th>
+<th>32–41</th>
+<th>42–48</th>
+<th>49–50</th>
+<th>51</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SD</td>
+<td>$6.7</td>
+<td>$6.0</td>
+<td>$5.1</td>
+<td>$4.1</td>
+<td>$2.9</td>
+<td>$2.0</td>
+<td>$0</td>
+</tr>
+</tbody>
+</table>
+</section><section><h2 id="how-the-market-clears">How the market clears</h2>
+<p><strong>What a trader can send.</strong> Each round, every trader sends one of three things:</p>
+<ul>
+<li>nothing;</li>
+<li><strong>limit orders</strong>, also called <strong>quotes</strong>: at most one <strong>bid</strong> (an offer to buy at up to a given price) and one <strong>ask</strong> (an offer to sell at no less than a given price), with the bid below the ask;</li>
+<li>one <strong>market order</strong>: "buy (or sell) this many units now, at whatever price is available", optionally with a worst acceptable price, its <em>bound</em>.</li>
+</ul>
+<p><strong>How a round clears.</strong> All orders are collected first, then the round clears in two phases:</p>
+<ol>
+<li><strong>Phase 1:</strong> the limit orders trade with each other in a single auction.</li>
+<li><strong>Phase 2:</strong> the market orders trade against the limit orders left over from phase 1 (the <em>book</em>).</li>
+</ol>
+<p>Anything not filled by the end of the round is cancelled. Nothing carries over to the next round.</p>
+<h3>Phase 1: a call auction for the limit orders</h3>
+<p>Think of the bids as a demand curve and the asks as a supply curve, just like in an economics textbook:</p>
+<ul>
+<li><strong>demand</strong> at price <em>p</em>, D(<em>p</em>), is the number of units bid at <em>p</em> or higher;</li>
+<li><strong>supply</strong> at price <em>p</em>, S(<em>p</em>), is the number of units offered at <em>p</em> or lower.</li>
+</ul>
+<p>At price <em>p</em> the market can trade min(D(<em>p</em>), S(<em>p</em>)) units. The auction picks the price that trades the <strong>most units</strong>. If a whole range of prices ties, it uses <strong>the middle of that range</strong>. Everyone who trades in phase 1 trades at that one price.</p>
+<p><strong>Who gets filled:</strong></p>
+<ul>
+<li>Better prices go first: the highest bids and the lowest asks.</li>
+<li>If only part of a price level can be filled, the orders at that level share in proportion to their size.</li>
+<li>No one trades at a worse price than their own limit. A bid pays its limit or less, and an ask receives its limit or more.</li>
+</ul>
+<p><strong>Worked example.</strong> These eight limit orders arrive in one round:</p>
+<table>
+<thead>
+<tr>
+<th>Bids (buy)</th>
+<th>Asks (sell)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 at $33.00</td>
+<td>8 at $30.50</td>
+</tr>
+<tr>
+<td>5 at $32.50</td>
+<td>5 at $32.00</td>
+</tr>
+<tr>
+<td>5 at $31.00</td>
+<td>5 at $33.50</td>
+</tr>
+<tr>
+<td>8 at $29.50</td>
+<td>10 at $34.00</td>
+</tr>
+</tbody>
+</table>
+<p>Demand and supply at every quoted price:</p>
+<table>
+<thead>
+<tr>
+<th>Price <em>p</em></th>
+<th>Demand D(<em>p</em>)</th>
+<th>Supply S(<em>p</em>)</th>
+<th>Units that can trade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$29.50</td>
+<td>28</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>$30.50</td>
+<td>20</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td>$31.00</td>
+<td>20</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td><strong>$32.00</strong></td>
+<td>15</td>
+<td>13</td>
+<td><strong>13</strong></td>
+</tr>
+<tr>
+<td><strong>$32.50</strong></td>
+<td>15</td>
+<td>13</td>
+<td><strong>13</strong></td>
+</tr>
+<tr>
+<td>$33.00</td>
+<td>10</td>
+<td>13</td>
+<td>10</td>
+</tr>
+<tr>
+<td>$33.50</td>
+<td>0</td>
+<td>18</td>
+<td>0</td>
+</tr>
+<tr>
+<td>$34.00</td>
+<td>0</td>
+<td>28</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Here are the same orders as curves: demand steps down and supply steps up. They overlap at 13 units, between $32.00 and $32.50.</p>
+<figure class="auction-fig"><svg viewBox="0 0 760 340" class="rp-chart auction" role="img" aria-label="Supply and demand in the worked example"><line x1="58" x2="650" y1="248.4" y2="248.4" class="rp-grid"/><text x="52" y="252.4" class="rp-axis" text-anchor="end">$30</text><line x1="58" x2="650" y1="196.7" y2="196.7" class="rp-grid"/><text x="52" y="200.7" class="rp-axis" text-anchor="end">$31</text><line x1="58" x2="650" y1="145.1" y2="145.1" class="rp-grid"/><text x="52" y="149.1" class="rp-axis" text-anchor="end">$32</text><line x1="58" x2="650" y1="93.5" y2="93.5" class="rp-grid"/><text x="52" y="97.5" class="rp-axis" text-anchor="end">$33</text><line x1="58" x2="650" y1="41.8" y2="41.8" class="rp-grid"/><text x="52" y="45.8" class="rp-axis" text-anchor="end">$34</text><text x="58.0" y="316" class="rp-axis" text-anchor="middle">0</text><text x="156.7" y="316" class="rp-axis" text-anchor="middle">5</text><text x="255.3" y="316" class="rp-axis" text-anchor="middle">10</text><text x="354.0" y="316" class="rp-axis" text-anchor="middle">15</text><text x="452.7" y="316" class="rp-axis" text-anchor="middle">20</text><text x="551.3" y="316" class="rp-axis" text-anchor="middle">25</text><text x="650.0" y="316" class="rp-axis" text-anchor="middle">30</text><line x1="58" x2="650" y1="300" y2="300" class="rp-zero"/><line x1="58" x2="58" y1="16" y2="300" class="rp-zero"/><text x="354" y="334" class="rp-axis-name" text-anchor="middle">quantity (units)</text><text x="14" y="158" class="rp-axis-name" text-anchor="middle" transform="rotate(-90 14 158)">price</text><path d="M58.0,93.5 L255.3,93.5 L255.3,119.3 L354.0,119.3 L354.0,196.7 L452.7,196.7 L452.7,274.2 L610.5,274.2" class="auction-demand"/><text x="61.0" y="107.5" class="auction-lab">10 at $33.00</text><text x="258.3" y="133.3" class="auction-lab">5 at $32.50</text><text x="357.0" y="210.7" class="auction-lab">5 at $31.00</text><text x="455.7" y="288.2" class="auction-lab">8 at $29.50</text><text x="618.5" y="278.2" class="auction-name auction-demand-t">demand (bids)</text><path d="M58.0,222.5 L215.9,222.5 L215.9,145.1 L314.5,145.1 L314.5,67.6 L413.2,67.6 L413.2,41.8 L610.5,41.8" class="auction-supply"/><text x="61.0" y="236.5" class="auction-lab">8 at $30.50</text><text x="218.9" y="159.1" class="auction-lab">5 at $32.00</text><text x="317.5" y="81.6" class="auction-lab">5 at $33.50</text><text x="416.2" y="55.8" class="auction-lab">10 at $34.00</text><text x="618.5" y="45.8" class="auction-name auction-supply-t">supply (asks)</text><line x1="314.5" x2="314.5" y1="119.3" y2="145.1" class="auction-range"/><line x1="314.5" x2="314.5" y1="145.1" y2="300" class="auction-drop"/><circle cx="314.5" cy="132.2" r="5" class="auction-dot"/><line x1="314.5" y1="132.2" x2="379.7" y2="132.2" class="auction-drop"/><text x="383.6" y="136.2" class="auction-note">13 units trade at $32.25</text><text x="383.6" y="151.2" class="auction-sub">the middle of $32.00–$32.50</text></svg></figure>
+
+<p><strong>The result:</strong></p>
+<ul>
+<li>The most that can trade is <strong>13 units</strong>, at any price from $32.00 to $32.50. Everyone trades at the middle, <strong>$32.25</strong>.</li>
+<li>Bids: the $33.00 bid buys all 10, and the $32.50 bid buys 3 of its 5.</li>
+<li>Asks: the $30.50 ask sells all 8, and the $32.00 ask sells all 5.</li>
+</ul>
+<p><strong>The book after phase 1</strong> (what market orders will face in phase 2):</p>
+<table>
+<thead>
+<tr>
+<th>Bids left</th>
+<th>Asks left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 at $32.50</td>
+<td>5 at $33.50</td>
+</tr>
+<tr>
+<td>5 at $31.00</td>
+<td>10 at $34.00</td>
+</tr>
+<tr>
+<td>8 at $29.50</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Three things worth knowing:</strong></p>
+<ol>
+<li><strong>An aggressive limit order moves its own price.</strong> With one bid of $40 and one ask of $32, the trade is at the middle, $36. If you want to buy right now at the best available price, send a market order instead.</li>
+<li><strong>The book can be left with a bid above the trade price.</strong> Here, 2 units bid at $32.50 remain after a trade at $32.25. The book still isn't crossed: the best ask left is $33.50.</li>
+<li><strong>Your own bid and ask never trade with each other,</strong> because your bid must be below your ask.</li>
+</ol>
+<h3>Phase 2: market orders trade against the book</h3>
+<ul>
+<li><strong>Market buys take the cheapest asks first, and each fill is at that ask's own price.</strong> Market sells take the highest bids first.</li>
+<li><strong>When there isn't enough at a price, the market orders share it</strong> in proportion to their size. When several quotes sit at the same price and there isn't enough demand for all of them, the quotes share in proportion to <em>their</em> size.</li>
+<li><strong>A market order stops at its bound,</strong> if it has one. Whatever is unfilled is cancelled.</li>
+<li><strong>Market buys and market sells never trade with each other.</strong> They only trade with the quotes on the book.</li>
+</ul>
+<p><strong>Example, continuing from the book above:</strong></p>
+<ul>
+<li>A market buy of 8 takes 5 at $33.50 and 3 at $34.00, and pays $33.69 on average.</li>
+<li>A market sell of 4 takes 2 at $32.50 and 2 at $31.00.</li>
+<li>A market buy of 8 with a bound of $33.75 takes only the 5 at $33.50. The other 3 are cancelled.</li>
+</ul>
+<p><strong>A price cap for the simple traders.</strong> The market orders of the noise, momentum and reversal traders carry an automatic bound. They buy no higher than <strong>public card value + X</strong>, and sell no lower than <strong>public card value − X</strong>. <em>Public card value</em> is the payoff's mean given the revealed cards. X shrinks as the game goes on:</p>
+<table>
+<thead>
+<tr>
+<th>Rounds</th>
+<th>1–21</th>
+<th>22–41</th>
+<th>42–48</th>
+<th>49–51</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X in the practice market</td>
+<td>$2.00</td>
+<td>$1.50</td>
+<td>$1.00</td>
+<td>$0.50</td>
+</tr>
+</tbody>
+</table>
+<p>Your own market orders have no cap; you choose your own bound.</p>
+<h3>What is published after each round</h3>
+<p>Your bot sees these fields, for every past round, in <code>obs.market</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>price</code></td>
+<td>Volume-weighted average price of all trades in the round (<code>None</code> if no trade)</td>
+</tr>
+<tr>
+<td><code>volume</code></td>
+<td>Units traded in both phases</td>
+</tr>
+<tr>
+<td><code>buy_initiated</code></td>
+<td>Units bought by market orders in phase 2</td>
+</tr>
+<tr>
+<td><code>sell_initiated</code></td>
+<td>Units sold by market orders in phase 2</td>
+</tr>
+<tr>
+<td><code>crossed</code></td>
+<td>Units traded in phase 1: volume − buy_initiated − sell_initiated</td>
+</tr>
+<tr>
+<td><code>best_bid</code>, <code>best_ask</code></td>
+<td>The best bid and ask of <strong>other traders</strong> resting after phase 1, i.e. what market orders faced. Your own quotes are left out. <code>None</code> if that side is empty.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not published:</strong> sizes on the book, who traded, anyone's individual orders, and the phase-1 price on its own.</p>
+<p>Your bot also sees:</p>
+<ul>
+<li>its own fills, cash and inventory;</li>
+<li>all revealed cards and its own private packet;</li>
+<li>the rules, and the number of traders of each type.</li>
+</ul>
+</section><section><h2 id="the-other-traders">The other traders</h2>
+<p>There are five other traders, one of each type. Their rules are public. <strong>Their parameters are fixed for every game</strong> and differ between the practice and evaluation markets.</p>
+<p>Two of them <strong>quote</strong>: they post a bid and an ask every round. The other three only send <strong>market orders</strong>.</p>
+<p><strong>The two quoters use the same rule.</strong> Each one quotes around a value and leans against its inventory:</p>
+<ul>
+<li><strong>half-spread</strong> h = max($0.25, k × σ), where σ is the public payoff SD;</li>
+<li><strong>centre</strong> = value − h × inventory / lean;</li>
+<li><strong>bid</strong> = centre − h and <strong>ask</strong> = centre + h, each for <em>q</em> units.</li>
+</ul>
+<p>So a quoter that is long (holding positive inventory) lowers both quotes, which makes it keener to sell and less keen to buy. The <em>lean</em> is how much inventory it takes to move the quotes by one half-spread.</p>
+<table>
+<thead>
+<tr>
+<th>Trader</th>
+<th>What it does each round</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Market maker</strong></td>
+<td>Quotes with the rule above around <strong>public card value</strong> μ. It has no private information.</td>
+</tr>
+<tr>
+<td><strong>Informed</strong></td>
+<td>Quotes with the same rule around <strong>its own value</strong>: the payoff's mean given the public cards <em>and</em> its packet. Without a packet, its value is public card value. It has a small lean, so it doesn't want to hold much inventory.</td>
+</tr>
+<tr>
+<td><strong>Noise</strong></td>
+<td>With probability <em>a</em>, sends a market order of 1 to <em>m</em> units, buy or sell at random.</td>
+</tr>
+<tr>
+<td><strong>Momentum</strong></td>
+<td>With probability <em>a</em>, sends a market order of sensitivity × (rises − falls) of <strong>the published price</strong> over the last <em>L</em> rounds. Only the direction of each change counts, not its size. A round with no trade repeats the last price. At most 20 units, like every order. <em>L</em> is odd, so rises and falls never tie.</td>
+</tr>
+<tr>
+<td><strong>Reversal</strong></td>
+<td>The same, with the sign flipped: it sells after rises and buys after falls.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How the informed trader trades.</strong> When a packet moves its value far from public value, its quotes move with it. Say its value jumps $3 above public value. Now its bid is <em>above</em> the market maker's ask, so the two cross in the phase-1 auction and the informed trader buys. As its inventory builds, its lean pulls its quotes back down until it stops crossing. When the packet runs out, its value falls back to public value, and its lean makes it a keen seller, so it unloads the position bit by bit.</p>
+<p><strong>How they fit together:</strong></p>
+<ul>
+<li><strong>The market maker and the informed trader supply liquidity</strong> (they post quotes that others can trade against), <strong>and so can your bot.</strong> Everyone else only sends market orders, which trade against those quotes.</li>
+<li><strong>The informed trader is why quoting is risky.</strong> If your quote is the one it trades against, it usually knows the value is about to move against you. Economists call this <em>adverse selection</em>: the people most eager to trade with you are the ones who know more than you.</li>
+<li><strong>Noise, momentum and reversal orders are what pay for liquidity.</strong> They trade within public value ± X (the cap above).</li>
+<li><strong>The informed trader leaves footprints.</strong> Its trades move the published price and show up as phase-1 volume, and its quotes can become the best bid or ask. A careful bot can read some of that.</li>
+</ul>
+<p><strong>Practice market parameters</strong> (published; the evaluation market uses different values):</p>
+<table>
+<thead>
+<tr>
+<th>Trader</th>
+<th>Practice-market settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Market maker</td>
+<td>k = 0.2, <em>q</em> = 20 units a side, lean 60</td>
+</tr>
+<tr>
+<td>Informed</td>
+<td>k = 0.2, <em>q</em> = 10 units a side, lean 10; a packet with probability 20% per round when it has none, showing the next 4–10 cards (random length)</td>
+</tr>
+<tr>
+<td>Noise</td>
+<td><em>a</em> = 0.9, size 1–6</td>
+</tr>
+<tr>
+<td>Momentum</td>
+<td><em>L</em> = 11, sensitivity 2, <em>a</em> = 0.8</td>
+</tr>
+<tr>
+<td>Reversal</td>
+<td><em>L</em> = 3, sensitivity 3, <em>a</em> = 0.8</td>
+</tr>
+</tbody>
+</table>
+</section><section><h2 id="one-game-round-by-round">One game, round by round</h2>
+<p>Below is one real game in the practice market, played by the starting MV bot with its default settings. It opens on <strong>round 10</strong>. Here's the story:</p>
+<ul>
+<li><strong>Round 10.</strong> The informed trader gets a packet showing cards 11–17. Card 12, a target, is a queen, so its value is $35.37 while public card value is only $30.71. Its bid of $33.74 is above the market maker's ask of $32.01, so they cross in the auction: the informed trader buys 10 units at $32.88, the middle of that range.</li>
+<li><strong>Round 11.</strong> The price is still well below its value, so it buys 10 more in the auction at $32.29. This time the seller is the starting bot, whose ask was $32.21.</li>
+<li><strong>Round 12.</strong> The queen is revealed, and public value jumps to $34.40. The starting bot sold 10 units about $2 too cheap. That's adverse selection in action.</li>
+<li><strong>Also in round 12.</strong> Now holding 22 units (it already had 2 before the packet), the informed trader leans hard: its ask drops to $33.90, below its own value, and it sells 10 units back to the starting bot at $34.12. It's taking profit.</li>
+</ul>
+<p>How to read the page:</p>
+<ul>
+<li><strong>The charts:</strong> three panels stacked on one round axis. Top: prices, with volume underneath (split into units crossed in phase 1, buy-initiated and sell-initiated). Middle: every trader's marked P&amp;L. Bottom: every trader's inventory. Dashed lines mark the target cards. Shading marks rounds when the informed trader knows a target card (blue) and when your bot holds a packet (orange). Hover over a line to see that trader's P&amp;L, inventory and any packet. Click a chart to jump to a round, and click a trader's name to hide or show it.</li>
+<li><strong>Below the charts:</strong> what happened in the chosen round, in four steps. Use the slider or the arrow keys to move between rounds.</li>
+</ul>
+<div id="replay"></div>
+
+<p>You can make the same page for any bot and seed:</p>
+<pre><code class="language-sh">python -m trading_simulator replay bots/mean_variance.py --seed 11 --output replay.html
+</code></pre>
+<p>On the evaluation market, the replay shows only what your own bot could see.</p>
+</section><section><h2 id="how-the-starting-bot-does">How the starting bot does</h2>
+<p>The starting MV bot quotes around a <em>reservation price</em>, the value it would be happy to trade at, which leans against its inventory: <strong>reservation = mean − λ × variance × inventory</strong>. Here λ is its risk aversion. Its bid and ask sit a fixed half-spread on either side. These are its results over many practice-market games, with its default settings (λ = 0.005, half-spread $1.00, 10 units).</p>
+
+<div class="results">
+  <figure class="rp-card"><figcaption><b>P&amp;L per game</b>, 2,000 practice-market games</figcaption><svg viewBox="0 0 640 210" class="rp-chart" role="img" aria-label="Histogram of P&amp;L per game"><rect x="40.5" y="183.2" width="15.4" height="0.8" class="s-loss"><title>$-60 to $-50: 1 games</title></rect><rect x="56.9" y="181.7" width="15.4" height="2.3" class="s-loss"><title>$-50 to $-39: 3 games</title></rect><rect x="73.3" y="181.0" width="15.4" height="3.0" class="s-loss"><title>$-39 to $-29: 4 games</title></rect><rect x="89.7" y="176.5" width="15.4" height="7.5" class="s-loss"><title>$-29 to $-19: 10 games</title></rect><rect x="106.1" y="170.5" width="15.4" height="13.5" class="s-loss"><title>$-19 to $-9: 18 games</title></rect><rect x="122.4" y="165.2" width="15.4" height="18.8" class="s-gain"><title>$-9 to $2: 25 games</title></rect><rect x="138.8" y="151.7" width="15.4" height="32.3" class="s-gain"><title>$2 to $12: 43 games</title></rect><rect x="155.2" y="131.4" width="15.4" height="52.6" class="s-gain"><title>$12 to $22: 70 games</title></rect><rect x="171.6" y="115.6" width="15.4" height="68.4" class="s-gain"><title>$22 to $33: 91 games</title></rect><rect x="188.0" y="81.8" width="15.4" height="102.2" class="s-gain"><title>$32 to $43: 136 games</title></rect><rect x="204.4" y="72.1" width="15.4" height="111.9" class="s-gain"><title>$43 to $53: 149 games</title></rect><rect x="220.8" y="41.3" width="15.4" height="142.7" class="s-gain"><title>$53 to $63: 190 games</title></rect><rect x="237.2" y="24.0" width="15.4" height="160.0" class="s-gain"><title>$63 to $74: 213 games</title></rect><rect x="253.6" y="29.3" width="15.4" height="154.7" class="s-gain"><title>$74 to $84: 206 games</title></rect><rect x="269.9" y="73.6" width="15.4" height="110.4" class="s-gain"><title>$84 to $94: 147 games</title></rect><rect x="286.3" y="79.6" width="15.4" height="104.4" class="s-gain"><title>$94 to $104: 139 games</title></rect><rect x="302.7" y="95.4" width="15.4" height="88.6" class="s-gain"><title>$104 to $115: 118 games</title></rect><rect x="319.1" y="108.9" width="15.4" height="75.1" class="s-gain"><title>$115 to $125: 100 games</title></rect><rect x="335.5" y="121.7" width="15.4" height="62.3" class="s-gain"><title>$125 to $135: 83 games</title></rect><rect x="351.9" y="140.4" width="15.4" height="43.6" class="s-gain"><title>$135 to $146: 58 games</title></rect><rect x="368.3" y="144.2" width="15.4" height="39.8" class="s-gain"><title>$146 to $156: 53 games</title></rect><rect x="384.7" y="154.7" width="15.4" height="29.3" class="s-gain"><title>$156 to $166: 39 games</title></rect><rect x="401.1" y="163.0" width="15.4" height="21.0" class="s-gain"><title>$166 to $176: 28 games</title></rect><rect x="417.4" y="170.5" width="15.4" height="13.5" class="s-gain"><title>$176 to $187: 18 games</title></rect><rect x="433.8" y="174.2" width="15.4" height="9.8" class="s-gain"><title>$187 to $197: 13 games</title></rect><rect x="450.2" y="173.5" width="15.4" height="10.5" class="s-gain"><title>$197 to $207: 14 games</title></rect><rect x="466.6" y="172.7" width="15.4" height="11.3" class="s-gain"><title>$207 to $218: 15 games</title></rect><rect x="483.0" y="182.5" width="15.4" height="1.5" class="s-gain"><title>$218 to $228: 2 games</title></rect><rect x="499.4" y="180.2" width="15.4" height="3.8" class="s-gain"><title>$228 to $238: 5 games</title></rect><rect x="515.8" y="179.5" width="15.4" height="4.5" class="s-gain"><title>$238 to $248: 6 games</title></rect><rect x="532.2" y="184.0" width="15.4" height="0.0" class="s-gain"><title>$248 to $259: 0 games</title></rect><rect x="548.6" y="184.0" width="15.4" height="0.0" class="s-gain"><title>$259 to $269: 0 games</title></rect><rect x="564.9" y="183.2" width="15.4" height="0.8" class="s-gain"><title>$269 to $279: 1 games</title></rect><rect x="581.3" y="183.2" width="15.4" height="0.8" class="s-gain"><title>$279 to $289: 1 games</title></rect><rect x="597.7" y="184.0" width="15.4" height="0.0" class="s-gain"><title>$289 to $300: 0 games</title></rect><rect x="614.1" y="183.2" width="15.4" height="0.8" class="s-gain"><title>$300 to $310: 1 games</title></rect><text x="55.9" y="202" class="rp-axis" text-anchor="middle">−$50</text><text x="135.7" y="202" class="rp-axis" text-anchor="middle">$0</text><text x="215.4" y="202" class="rp-axis" text-anchor="middle">$50</text><text x="295.1" y="202" class="rp-axis" text-anchor="middle">$100</text><text x="374.9" y="202" class="rp-axis" text-anchor="middle">$150</text><text x="454.6" y="202" class="rp-axis" text-anchor="middle">$200</text><text x="534.3" y="202" class="rp-axis" text-anchor="middle">$250</text><text x="614.1" y="202" class="rp-axis" text-anchor="middle">$300</text><line x1="265.5" x2="265.5" y1="24" y2="184" class="rp-cursor"/><text x="265.5" y="16" class="rp-axis" text-anchor="middle">mean $81</text><line x1="40" x2="630" y1="184" y2="184" class="rp-zero"/></svg></figure>
+  <div>
+    <table class="rp-table"><tbody>
+      <tr><td>Mean P&amp;L per game</td><td class="num">$81.39 ± 1.07</td></tr>
+      <tr><td>Standard deviation</td><td class="num">$47.93</td></tr>
+      <tr><td>Games with a loss</td><td class="num">3%</td></tr>
+      <tr><td><b>Score</b> = mean − 0.01 × variance</td><td class="num"><b>58.42 ± 1.12</b></td></tr>
+    </tbody></table>
+    <h4>Mean P&amp;L per game of the other traders</h4>
+    <table class="rp-table"><tbody><tr><td>Noise</td><td class="num">−$103.42</td></tr><tr><td>Momentum</td><td class="num">−$97.05</td></tr><tr><td>Reversal</td><td class="num">−$105.48</td></tr><tr><td>Market maker</td><td class="num">$51.97</td></tr><tr><td>Informed</td><td class="num">$172.58</td></tr></tbody></table>
+    <p class="rp-muted">The market is zero-sum: everyone's P&amp;L adds to zero in every game.</p>
+    <p class="rp-muted">How to read these numbers: each ± is one standard error, roughly SD / √games, so it shrinks as you run more games.
+    The score is the mean minus 0.01 × SD²: here $81.39 − 0.01 × $47.93² = 58.42.</p>
+  </div>
+</div>
+
+<p>These defaults are untuned. Calibrating them is Part One.</p>
+</section><section><h2 id="your-bot">Your bot</h2>
+<p>A bot is a Python file that defines <code>make_strategy(rng)</code>. The function returns an object with a <code>submit_orders(obs)</code> method. The other hooks are optional. Here's the full starting bot, <code>bots/mean_variance.py</code>:</p>
+<pre class="code"><code>&quot;&quot;&quot;Mean-variance market maker: the Part One starting point.
+
+Quotes a bid and an ask around a reservation price that leans against
+inventory:  reservation = mean - risk_aversion x variance x inventory.
+Tune PARAMS, then evaluate on common seeds:
+
+    python -m trading_simulator run bots/mean_variance.py --games 1000
+&quot;&quot;&quot;
+from trading_simulator import Strategy, quotes
+
+PARAMS = dict(risk_aversion=0.005, half_spread=1.0, size=10)
+
+
+class MeanVariance(Strategy):
+    def __init__(self, risk_aversion, half_spread, size):
+        self.risk_aversion, self.half_spread, self.size = risk_aversion, half_spread, size
+
+    def submit_orders(self, obs):
+        value = obs.valuation()   # exact mean and variance of the payoff given what you know
+        reservation = value.mean - self.risk_aversion * value.variance * obs.inventory
+        return quotes(reservation, self.half_spread, self.size)
+
+
+def make_strategy(rng):
+    &quot;&quot;&quot;Called once per game. rng is a seeded random.Random for randomized bots.&quot;&quot;&quot;
+    return MeanVariance(**PARAMS)
+</code></pre>
+
+<p><strong>What <code>submit_orders</code> may return:</strong></p>
+<ul>
+<li><code>[]</code> to do nothing;</li>
+<li><code>[Order('buy', price, size), Order('sell', price, size)]</code>: one or two quotes, bid below ask;</li>
+<li><code>[MarketOrder('buy', size)]</code> or <code>[MarketOrder('sell', size, bound=31.50)]</code>: one market order, optionally with a worst acceptable price.</li>
+</ul>
+<p><strong>What the observation <code>obs</code> holds:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>obs.round</code></td>
+<td>Cards revealed so far; card <code>obs.round</code> was just revealed</td>
+</tr>
+<tr>
+<td><code>obs.revealed</code></td>
+<td>The revealed cards (<code>.value</code>, <code>.label</code>)</td>
+</tr>
+<tr>
+<td><code>obs.private_cards</code></td>
+<td>Your live packet: entries with <code>.position</code> and <code>.card</code></td>
+</tr>
+<tr>
+<td><code>obs.cash</code>, <code>obs.inventory</code></td>
+<td>Your account</td>
+</tr>
+<tr>
+<td><code>obs.market</code></td>
+<td>Published data for every past round (see the market section)</td>
+</tr>
+<tr>
+<td><code>obs.rules</code></td>
+<td>Tick, limits, target positions, packet probability, and the number of traders of each type</td>
+</tr>
+<tr>
+<td><code>obs.valuation()</code></td>
+<td>Exact mean and variance of the payoff given what you know</td>
+</tr>
+<tr>
+<td><code>obs.public_valuation()</code></td>
+<td>The same, using public cards only</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The card-counting helper:</strong> <code>obs.valuation()</code> does the exact card counting for you. It returns the mean and variance of the payoff given everything your bot knows: the revealed cards plus its private packet. Each target card still unknown is treated as equally likely to be any card not yet seen. <code>obs.public_valuation()</code> does the same from the public cards only; this is the "public card value" the other traders use.</p>
+<p><strong>Optional hooks:</strong></p>
+<ul>
+<li><code>on_game_start(obs)</code>;</li>
+<li><code>on_execution(report)</code>, which receives your accepted orders, fills (with phase 1 or 2), messages, cash, inventory and the published data;</li>
+<li><code>on_game_end(result)</code>, which receives the payoff and your P&amp;L.</li>
+</ul>
+<p><strong>Other details:</strong></p>
+<ul>
+<li><code>rng</code> is a random-number generator (Python's <code>random.Random</code>) that the simulator hands your bot at the start of each game. Use it if your bot makes random choices; that way the same seed always gives the same game. The MV bot doesn't use it.</li>
+<li><code>PARAMS</code> is a dictionary of settings. You can override it from the command line with <code>--params file.json</code>, so you can tune without editing the code.</li>
+</ul>
+</section><section><h2 id="tools">Tools</h2>
+<p><strong>Install once</strong> (Python 3.11 or newer), inside the <code>trading_lab</code> folder:</p>
+<pre><code class="language-sh">python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install -e '.[test]'
+</code></pre>
+<p><strong>Evaluate bots on common seeds.</strong> Every bot plays the same games (1,000 by default), so the paired differences are exact comparisons:</p>
+<pre><code class="language-sh">python -m trading_simulator run bots/mean_variance.py --games 1000
+python -m trading_simulator run bots/mean_variance.py my_bot.py --games 2000 --seed 5000
+python -m trading_simulator run my_bot.py --market evaluation --params tuned.json
+python -m trading_simulator run my_bot.py --set cap.multiplier=2 bots.0.activation=0.7
+</code></pre>
+<p><code>run</code> uses all your CPU cores. Expect a few hundred games per second per core. <code>--csv out.csv</code> saves one row per game.</p>
+<p><strong>Explain a game and export data:</strong></p>
+<pre><code class="language-sh">python -m trading_simulator replay my_bot.py --seed 12 --output replay.html
+python -m trading_simulator data my_bot.py --games 500 --output decisions.csv
+</code></pre>
+<p>The <code>data</code> command writes one row per decision. Each row holds what your bot saw, what it sent, what it got filled, and the game's payoff and final P&amp;L.</p>
+<p><strong>From Python:</strong></p>
+<pre><code class="language-python">from trading_simulator import run_games, score, compare, load_market, TradingEnv
+
+rows = run_games('bots/mean_variance.py', 'practice', range(1000), workers=8)
+print(score([r['pnl'] for r in rows]))          # mean, SD, score and standard errors
+
+env = TradingEnv('practice')                    # step-by-step, for learning code
+obs = env.reset(seed=7)
+obs, reward, done, info = env.step([])          # reward: change in cash + inventory x public value
+</code></pre>
+<p><strong>About <code>TradingEnv</code>:</strong></p>
+<ul>
+<li>The same seed gives the same game as <code>run_games</code>: the same deck, packets and trader activations.</li>
+<li>A game's rewards add up exactly to its P&amp;L.</li>
+</ul>
+</section><section><h2 id="part-one-calibrating-the-mv-bot">Part One: calibrating the MV bot</h2>
+<p>The MV bot has three knobs: the risk aversion λ, the half-spread, and the quote size. Your job is to find good values for the evaluation market, and to understand <em>why</em> they're good.</p>
+<p><strong>A workflow that works:</strong></p>
+<ol>
+<li><strong>Get a feel for it on the practice market.</strong> Watch a few replays. Change one knob at a time and see what happens to the mean, the SD and the score. Use <code>--set</code> to see how the best knobs move when, say, the informed trader gets packets more often.</li>
+<li><strong>Search on the evaluation market.</strong> Start with a coarse grid (for example 4 × 5 × 4 values), on the same 1,000 seeds for every setting. Then zoom in around the best point. If the best point is on the edge of your grid, widen the grid.</li>
+<li><strong>Keep some seeds for the end.</strong> Tune on one block of seeds (say 0–1,999) and check your final choice on another (say 100,000–104,999). The score on seeds you tuned on is always a bit too optimistic.</li>
+<li><strong>Compare on the same seeds.</strong> Two settings run on the same seeds face exactly the same cards and traders, so their difference is much more precise than either score alone. <code>run</code> with several bot files does this for you.</li>
+</ol>
+<p><strong>Tools for the search:</strong> a Python loop over <code>run_games</code> and <code>score</code> is all you need for a grid. If you want something smarter, try random search or CMA-ES (<code>pip install cma</code>). Use all your cores: <code>run_games(..., workers=8)</code>.</p>
+<p><strong>Things to think about for the report:</strong> Why does the best half-spread land where it does? What is the risk aversion buying you, in mean and in SD? What does the MV bot <em>not</em> know that costs it money?</p>
+</section><section><h2 id="part-two-learning-what-mv-misses">Part Two: learning what MV misses</h2>
+<p>The MV bot only knows the cards. It ignores everything the market tells it: prices, flow, the book, its own fills. Some of that is noise, but some of it carries the informed trader's knowledge. Part Two is about learning to use it.</p>
+<p><strong>Three routes, from most guided to most open.</strong> Pick one, or combine them.</p>
+<ol>
+<li><strong>Learn from data.</strong> Export decisions with <code>data</code>. Each row has what your bot saw, what it sent, what it got filled, and the game's payoff. Fit a model that predicts something useful: for example, the payoff minus public card value, from last round's price, volume, flow and best quotes. Even a linear regression is a fine start. Then use the prediction inside your bot: shift your quotes toward it, or quote less on the side it says is risky.</li>
+<li><strong>Tune a richer policy by simulation.</strong> Give the MV bot more knobs: a spread that depends on the round or the public SD, a size that depends on recent flow, and so on. Then search over them as in Part One. It's easy to try but can overfit, so hold out seeds.</li>
+<li><strong>Reinforcement learning.</strong> <code>TradingEnv</code> lets you play a game one round at a time, with a reward each round that adds up to the game's P&amp;L. Methods that learn from a fixed batch of games (such as fitted Q-iteration) are a good fit. Plain policy gradient on the final P&amp;L is usually too noisy.</li>
+</ol>
+<p><strong>Some friendly advice:</strong></p>
+<ul>
+<li><strong>Start simple.</strong> A small model you understand beats a big one you can't explain. Your report has to say what your bot learned and why it helps.</li>
+<li><strong>The noise is large.</strong> The P&amp;L of one game has an SD of about $50. Compare on the same seeds, and use at least a few thousand games before you believe a difference of a few dollars.</li>
+<li><strong>Look at the replays.</strong> When your learned bot does something odd, a replay of one game usually shows why.</li>
+<li><strong>Measure against your tuned MV bot,</strong> on the same held-out seeds. That difference is the headline number for Part Two.</li>
+</ul>
+</section><section><h2 id="rules-of-conduct">Rules of conduct</h2>
+<p><strong>Allowed and encouraged:</strong></p>
+<ul>
+<li>any experiment through the public tools, on either market;</li>
+<li><code>--set</code> overrides;</li>
+<li>adding your own probe bots;</li>
+<li>training directly on the evaluation market.</li>
+</ul>
+<p>Figuring out how the market behaves by experiment is part of the project. Your report must explain how you learned whatever your bot exploits.</p>
+<p><strong>Not allowed:</strong></p>
+<ul>
+<li>decoding the evaluation market file;</li>
+<li>changing the engine;</li>
+<li>reading anything other than your bot's observation and reports (for example, other Python objects or stack frames);</li>
+<li>trying to infer the seed or the deck.</li>
+</ul>
+<p>At grading, every bot runs in a separate process and sees only its observations, on fresh seeds that can't be reproduced locally.</p>
+</section><section><h2 id="the-assignment-and-grading">The assignment and grading</h2>
+<p><em>To be settled by the teaching team. This outline gives the intent only.</em></p>
+<ul>
+<li><strong>Part One: structural policy.</strong> Calibrate the mean–variance bot on the evaluation market, and explain the profit/risk trade-off and what the model can't see.</li>
+<li><strong>Part Two: learned policy.</strong> Build a policy with a component learned from playing the simulator. Show, on the same games, what it adds over a tuned mean–variance bot.</li>
+<li><strong>Performance</strong> is the score (mean P&amp;L − γ × variance) on fresh evaluation-market games that no one can reproduce in advance. Scores within statistical noise count as ties.</li>
+<li><strong>Most of the grade</strong> is the method, the experiments and the reports, not the score alone.</li>
+</ul>
+<p>Deliverables, weights and dates will follow.</p></section></main>
+<script>window.addEventListener("DOMContentLoaded",()=>{const d=JSON.parse(document.getElementById("data").textContent);
+mountHero(document.getElementById("hero"),d);mountReplay(document.getElementById("replay"),d);})</script><script id="data" type="application/json">{"market":"practice","hidden":false,"seed":17,"bot":"Starting MV bot","payoff":45,"targets":[12,22,32,42,52],"rounds":[{"round":1,"card":"5C","target":false,"public_mean":32.84313725490196,"public_sd":6.812251215877165,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",31.48,20],["market_maker_1","sell",34.21,20],["informed_1","buy",31.48,10],["informed_1","sell",34.21,10],["student","buy",31.84,10],["student","sell",33.85,10]],"price":33.85,"volume":4,"buy_initiated":4,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":32.84313725490196,"sd":6.812251215877165,"packet":[],"quotes":[],"market":[["buy",4,34.84]],"fills":[["buy",4,33.85,2]],"messages":[],"cash":-135.4,"inventory":4,"best_bid":31.84,"best_ask":33.85},"momentum_1":{"kind":"momentum","active":false,"mean":32.84313725490196,"sd":6.812251215877165,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":31.84,"best_ask":33.85},"reversal_1":{"kind":"reversal","active":true,"mean":32.84313725490196,"sd":6.812251215877165,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":31.84,"best_ask":33.85},"market_maker_1":{"kind":"market_maker","active":true,"mean":32.84313725490196,"sd":6.812251215877165,"packet":[],"quotes":[["buy",31.48,20],["sell",34.21,20]],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":31.84,"best_ask":33.85},"informed_1":{"kind":"informed","active":true,"mean":32.84313725490196,"sd":6.812251215877165,"packet":[],"quotes":[["buy",31.48,10],["sell",34.21,10]],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":31.84,"best_ask":33.85},"student":{"kind":"student","active":true,"mean":32.84313725490196,"sd":6.812251215877165,"packet":[],"quotes":[["buy",31.84,10],["sell",33.85,10]],"market":[],"fills":[["sell",4,33.85,2]],"messages":[],"cash":135.4,"inventory":-4,"best_bid":31.48,"best_ask":34.21}}},{"round":2,"card":"3H","target":false,"public_mean":33.199999999999996,"public_sd":6.786601445766023,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",31.84,20],["market_maker_1","sell",34.56,20],["informed_1","buy",31.84,10],["informed_1","sell",34.56,10],["student","buy",33.12,10],["student","sell",35.13,10]],"price":33.12,"volume":5,"buy_initiated":0,"sell_initiated":5,"agents":{"noise_1":{"kind":"noise","active":true,"mean":33.199999999999996,"sd":6.786601445766023,"packet":[],"quotes":[],"market":[["sell",5,31.2]],"fills":[["sell",5,33.12,2]],"messages":[],"cash":30.2,"inventory":-1,"best_bid":33.12,"best_ask":34.56},"momentum_1":{"kind":"momentum","active":false,"mean":33.199999999999996,"sd":6.786601445766023,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":33.12,"best_ask":34.56},"reversal_1":{"kind":"reversal","active":true,"mean":33.199999999999996,"sd":6.786601445766023,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":33.12,"best_ask":34.56},"market_maker_1":{"kind":"market_maker","active":true,"mean":33.199999999999996,"sd":6.786601445766023,"packet":[],"quotes":[["buy",31.84,20],["sell",34.56,20]],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":33.12,"best_ask":34.56},"informed_1":{"kind":"informed","active":true,"mean":33.199999999999996,"sd":6.786601445766023,"packet":[],"quotes":[["buy",31.84,10],["sell",34.56,10]],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":33.12,"best_ask":34.56},"student":{"kind":"student","active":true,"mean":33.199999999999996,"sd":6.786601445766023,"packet":[],"quotes":[["buy",33.12,10],["sell",35.13,10]],"market":[],"fills":[["buy",5,33.12,2]],"messages":[],"cash":-30.2,"inventory":1,"best_bid":31.84,"best_ask":34.56}}},{"round":3,"card":"7C","target":false,"public_mean":33.16326530612245,"public_sd":6.848249010356147,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",31.79,20],["market_maker_1","sell",34.54,20],["informed_1","buy",31.79,10],["informed_1","sell",34.54,10],["student","buy",31.92,10],["student","sell",33.93,10]],"price":32.4682,"volume":11,"buy_initiated":3,"sell_initiated":8,"agents":{"noise_1":{"kind":"noise","active":true,"mean":33.16326530612245,"sd":6.848249010356147,"packet":[],"quotes":[],"market":[["sell",6,31.17]],"fills":[["sell",6,31.92,2]],"messages":[],"cash":221.72,"inventory":-7,"best_bid":31.92,"best_ask":33.93},"momentum_1":{"kind":"momentum","active":true,"mean":33.16326530612245,"sd":6.848249010356147,"packet":[],"quotes":[],"market":[["sell",2,31.17]],"fills":[["sell",2,31.92,2]],"messages":[],"cash":63.84,"inventory":-2,"best_bid":31.92,"best_ask":33.93},"reversal_1":{"kind":"reversal","active":true,"mean":33.16326530612245,"sd":6.848249010356147,"packet":[],"quotes":[],"market":[["buy",3,35.16]],"fills":[["buy",3,33.93,2]],"messages":[],"cash":-101.79,"inventory":3,"best_bid":31.92,"best_ask":33.93},"market_maker_1":{"kind":"market_maker","active":true,"mean":33.16326530612245,"sd":6.848249010356147,"packet":[],"quotes":[["buy",31.79,20],["sell",34.54,20]],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":31.92,"best_ask":33.93},"informed_1":{"kind":"informed","active":true,"mean":33.16326530612245,"sd":6.848249010356147,"packet":[],"quotes":[["buy",31.79,10],["sell",34.54,10]],"market":[],"fills":[],"messages":[],"cash":0.0,"inventory":0,"best_bid":31.92,"best_ask":33.93},"student":{"kind":"student","active":true,"mean":33.16326530612245,"sd":6.848249010356147,"packet":[],"quotes":[["buy",31.92,10],["sell",33.93,10]],"market":[],"fills":[["sell",3,33.93,2],["buy",8,31.92,2]],"messages":[],"cash":-183.77,"inventory":6,"best_bid":31.79,"best_ask":34.54}}},{"round":4,"card":"KH","target":false,"public_mean":32.8125,"public_sd":6.83226360875395,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",31.44,20],["market_maker_1","sell",34.18,20],["informed_1","buy",31.44,10],["informed_1","sell",34.18,10],["student","buy",30.41,10],["student","sell",32.42,10]],"price":31.7667,"volume":9,"buy_initiated":3,"sell_initiated":6,"agents":{"noise_1":{"kind":"noise","active":true,"mean":32.8125,"sd":6.83226360875395,"packet":[],"quotes":[],"market":[["sell",4,30.82]],"fills":[["sell",4,31.44,2]],"messages":[],"cash":347.48,"inventory":-11,"best_bid":31.44,"best_ask":32.42},"momentum_1":{"kind":"momentum","active":true,"mean":32.8125,"sd":6.83226360875395,"packet":[],"quotes":[],"market":[["sell",2,30.82]],"fills":[["sell",2,31.44,2]],"messages":[],"cash":126.72,"inventory":-4,"best_bid":31.44,"best_ask":32.42},"reversal_1":{"kind":"reversal","active":true,"mean":32.8125,"sd":6.83226360875395,"packet":[],"quotes":[],"market":[["buy",3,34.81]],"fills":[["buy",3,32.42,2]],"messages":[],"cash":-199.05,"inventory":6,"best_bid":31.44,"best_ask":32.42},"market_maker_1":{"kind":"market_maker","active":true,"mean":32.8125,"sd":6.83226360875395,"packet":[],"quotes":[["buy",31.44,20],["sell",34.18,20]],"market":[],"fills":[["buy",4,31.44,2]],"messages":[],"cash":-125.76,"inventory":4,"best_bid":31.44,"best_ask":32.42},"informed_1":{"kind":"informed","active":true,"mean":32.8125,"sd":6.83226360875395,"packet":[],"quotes":[["buy",31.44,10],["sell",34.18,10]],"market":[],"fills":[["buy",2,31.44,2]],"messages":[],"cash":-62.88,"inventory":2,"best_bid":31.44,"best_ask":32.42},"student":{"kind":"student","active":true,"mean":32.8125,"sd":6.83226360875395,"packet":[],"quotes":[["buy",30.41,10],["sell",32.42,10]],"market":[],"fills":[["sell",3,32.42,2]],"messages":[],"cash":-86.51,"inventory":3,"best_bid":31.44,"best_ask":34.18}}},{"round":5,"card":"10C","target":false,"public_mean":32.4468085106383,"public_sd":6.81207989237458,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",30.99,20],["market_maker_1","sell",33.72,20],["informed_1","buy",29.07,10],["informed_1","sell",31.81,10],["student","buy",30.75,10],["student","sell",32.76,10]],"price":31.3414,"volume":21,"buy_initiated":9,"sell_initiated":12,"agents":{"noise_1":{"kind":"noise","active":true,"mean":32.4468085106383,"sd":6.81207989237458,"packet":[],"quotes":[],"market":[["sell",6,30.45]],"fills":[["sell",6,30.99,2]],"messages":[],"cash":533.42,"inventory":-17,"best_bid":30.99,"best_ask":31.81},"momentum_1":{"kind":"momentum","active":true,"mean":32.4468085106383,"sd":6.81207989237458,"packet":[],"quotes":[],"market":[["sell",6,30.45]],"fills":[["sell",6,30.99,2]],"messages":[],"cash":312.66,"inventory":-10,"best_bid":30.99,"best_ask":31.81},"reversal_1":{"kind":"reversal","active":true,"mean":32.4468085106383,"sd":6.81207989237458,"packet":[],"quotes":[],"market":[["buy",9,34.44]],"fills":[["buy",9,31.81,2]],"messages":[],"cash":-485.34,"inventory":15,"best_bid":30.99,"best_ask":31.81},"market_maker_1":{"kind":"market_maker","active":true,"mean":32.4468085106383,"sd":6.81207989237458,"packet":[],"quotes":[["buy",30.99,20],["sell",33.72,20]],"market":[],"fills":[["buy",12,30.99,2]],"messages":[],"cash":-497.64,"inventory":16,"best_bid":30.75,"best_ask":31.81},"informed_1":{"kind":"informed","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[[6,"JD"],[7,"8S"],[8,"QD"],[9,"9D"],[10,"10H"]],"quotes":[["buy",29.07,10],["sell",31.81,10]],"market":[],"fills":[["sell",9,31.81,2]],"messages":[],"cash":223.41,"inventory":-7,"best_bid":30.99,"best_ask":32.76},"student":{"kind":"student","active":true,"mean":32.4468085106383,"sd":6.81207989237458,"packet":[],"quotes":[["buy",30.75,10],["sell",32.76,10]],"market":[],"fills":[],"messages":[],"cash":-86.51,"inventory":3,"best_bid":30.99,"best_ask":31.81}}},{"round":6,"card":"JD","target":false,"public_mean":32.065217391304344,"public_sd":6.787178721755469,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",30.34,20],["market_maker_1","sell",33.07,20],["informed_1","buy",30.3,10],["informed_1","sell",33.03,10],["student","buy",30.37,10],["student","sell",32.38,10]],"price":31.6621,"volume":14,"buy_initiated":9,"sell_initiated":5,"agents":{"noise_1":{"kind":"noise","active":true,"mean":32.065217391304344,"sd":6.787178721755469,"packet":[],"quotes":[],"market":[["sell",5,30.07]],"fills":[["sell",5,30.37,2]],"messages":[],"cash":685.27,"inventory":-22,"best_bid":30.37,"best_ask":32.38},"momentum_1":{"kind":"momentum","active":false,"mean":32.065217391304344,"sd":6.787178721755469,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":312.66,"inventory":-10,"best_bid":30.37,"best_ask":32.38},"reversal_1":{"kind":"reversal","active":true,"mean":32.065217391304344,"sd":6.787178721755469,"packet":[],"quotes":[],"market":[["buy",9,34.06]],"fills":[["buy",9,32.38,2]],"messages":[],"cash":-776.76,"inventory":24,"best_bid":30.37,"best_ask":32.38},"market_maker_1":{"kind":"market_maker","active":true,"mean":32.065217391304344,"sd":6.787178721755469,"packet":[],"quotes":[["buy",30.34,20],["sell",33.07,20]],"market":[],"fills":[],"messages":[],"cash":-497.64,"inventory":16,"best_bid":30.37,"best_ask":32.38},"informed_1":{"kind":"informed","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[[7,"8S"],[8,"QD"],[9,"9D"],[10,"10H"]],"quotes":[["buy",30.3,10],["sell",33.03,10]],"market":[],"fills":[],"messages":[],"cash":223.41,"inventory":-7,"best_bid":30.37,"best_ask":32.38},"student":{"kind":"student","active":true,"mean":32.065217391304344,"sd":6.787178721755469,"packet":[],"quotes":[["buy",30.37,10],["sell",32.38,10]],"market":[],"fills":[["sell",9,32.38,2],["buy",5,30.37,2]],"messages":[],"cash":53.06,"inventory":-1,"best_bid":30.34,"best_ask":33.03}}},{"round":7,"card":"8S","target":false,"public_mean":31.888888888888893,"public_sd":6.835570792432875,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",30.15,20],["market_maker_1","sell",32.9,20],["informed_1","buy",30.3,10],["informed_1","sell",33.04,10],["student","buy",31.12,10],["student","sell",33.13,10]],"price":32.9,"volume":7,"buy_initiated":7,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":31.888888888888893,"sd":6.835570792432875,"packet":[],"quotes":[],"market":[["buy",4,33.88]],"fills":[["buy",4,32.9,2]],"messages":[],"cash":553.67,"inventory":-18,"best_bid":31.12,"best_ask":32.9},"momentum_1":{"kind":"momentum","active":false,"mean":31.888888888888893,"sd":6.835570792432875,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":312.66,"inventory":-10,"best_bid":31.12,"best_ask":32.9},"reversal_1":{"kind":"reversal","active":true,"mean":31.888888888888893,"sd":6.835570792432875,"packet":[],"quotes":[],"market":[["buy",3,33.88]],"fills":[["buy",3,32.9,2]],"messages":[],"cash":-875.46,"inventory":27,"best_bid":31.12,"best_ask":32.9},"market_maker_1":{"kind":"market_maker","active":true,"mean":31.888888888888893,"sd":6.835570792432875,"packet":[],"quotes":[["buy",30.15,20],["sell",32.9,20]],"market":[],"fills":[["sell",7,32.9,2]],"messages":[],"cash":-267.34,"inventory":9,"best_bid":31.12,"best_ask":33.04},"informed_1":{"kind":"informed","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[[8,"QD"],[9,"9D"],[10,"10H"]],"quotes":[["buy",30.3,10],["sell",33.04,10]],"market":[],"fills":[],"messages":[],"cash":223.41,"inventory":-7,"best_bid":31.12,"best_ask":32.9},"student":{"kind":"student","active":true,"mean":31.888888888888893,"sd":6.835570792432875,"packet":[],"quotes":[["buy",31.12,10],["sell",33.13,10]],"market":[],"fills":[],"messages":[],"cash":53.06,"inventory":-1,"best_bid":30.3,"best_ask":32.9}}},{"round":8,"card":"QD","target":false,"public_mean":31.47727272727273,"public_sd":6.803882998084554,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",29.91,20],["market_maker_1","sell",32.64,20],["informed_1","buy",30.3,10],["informed_1","sell",33.03,10],["student","buy",30.7,10],["student","sell",32.71,10]],"price":32.155,"volume":8,"buy_initiated":6,"sell_initiated":2,"agents":{"noise_1":{"kind":"noise","active":true,"mean":31.47727272727273,"sd":6.803882998084554,"packet":[],"quotes":[],"market":[["buy",6,33.47]],"fills":[["buy",6,32.64,2]],"messages":[],"cash":357.83,"inventory":-12,"best_bid":30.7,"best_ask":32.64},"momentum_1":{"kind":"momentum","active":true,"mean":31.47727272727273,"sd":6.803882998084554,"packet":[],"quotes":[],"market":[["sell",2,29.48]],"fills":[["sell",2,30.7,2]],"messages":[],"cash":374.06,"inventory":-12,"best_bid":30.7,"best_ask":32.64},"reversal_1":{"kind":"reversal","active":false,"mean":31.47727272727273,"sd":6.803882998084554,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-875.46,"inventory":27,"best_bid":30.7,"best_ask":32.64},"market_maker_1":{"kind":"market_maker","active":true,"mean":31.47727272727273,"sd":6.803882998084554,"packet":[],"quotes":[["buy",29.91,20],["sell",32.64,20]],"market":[],"fills":[["sell",6,32.64,2]],"messages":[],"cash":-71.5,"inventory":3,"best_bid":30.7,"best_ask":32.71},"informed_1":{"kind":"informed","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[[9,"9D"],[10,"10H"]],"quotes":[["buy",30.3,10],["sell",33.03,10]],"market":[],"fills":[],"messages":[],"cash":223.41,"inventory":-7,"best_bid":30.7,"best_ask":32.64},"student":{"kind":"student","active":true,"mean":31.47727272727273,"sd":6.803882998084554,"packet":[],"quotes":[["buy",30.7,10],["sell",32.71,10]],"market":[],"fills":[["buy",2,30.7,2]],"messages":[],"cash":-8.34,"inventory":1,"best_bid":30.3,"best_ask":32.64}}},{"round":9,"card":"9D","target":false,"public_mean":31.16279069767442,"public_sd":6.816619467200895,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",29.73,20],["market_maker_1","sell",32.46,20],["informed_1","buy",30.3,10],["informed_1","sell",33.04,10],["student","buy",29.93,10],["student","sell",31.94,10]],"price":30.8046,"volume":13,"buy_initiated":4,"sell_initiated":9,"agents":{"noise_1":{"kind":"noise","active":true,"mean":31.16279069767442,"sd":6.816619467200895,"packet":[],"quotes":[],"market":[["buy",4,33.16]],"fills":[["buy",4,31.94,2]],"messages":[],"cash":230.07,"inventory":-8,"best_bid":30.3,"best_ask":31.94},"momentum_1":{"kind":"momentum","active":true,"mean":31.16279069767442,"sd":6.816619467200895,"packet":[],"quotes":[],"market":[["sell",6,29.17]],"fills":[["sell",6,30.3,2]],"messages":[],"cash":555.86,"inventory":-18,"best_bid":30.3,"best_ask":31.94},"reversal_1":{"kind":"reversal","active":true,"mean":31.16279069767442,"sd":6.816619467200895,"packet":[],"quotes":[],"market":[["sell",3,29.17]],"fills":[["sell",3,30.3,2]],"messages":[],"cash":-784.56,"inventory":24,"best_bid":30.3,"best_ask":31.94},"market_maker_1":{"kind":"market_maker","active":true,"mean":31.16279069767442,"sd":6.816619467200895,"packet":[],"quotes":[["buy",29.73,20],["sell",32.46,20]],"market":[],"fills":[],"messages":[],"cash":-71.5,"inventory":3,"best_bid":30.3,"best_ask":31.94},"informed_1":{"kind":"informed","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[[10,"10H"]],"quotes":[["buy",30.3,10],["sell",33.04,10]],"market":[],"fills":[["buy",9,30.3,2]],"messages":[],"cash":-49.29,"inventory":2,"best_bid":29.93,"best_ask":31.94},"student":{"kind":"student","active":true,"mean":31.16279069767442,"sd":6.816619467200895,"packet":[],"quotes":[["buy",29.93,10],["sell",31.94,10]],"market":[],"fills":[["sell",4,31.94,2]],"messages":[],"cash":119.42,"inventory":-3,"best_bid":30.3,"best_ask":32.46}}},{"round":10,"card":"10H","target":false,"public_mean":30.714285714285715,"public_sd":6.774166468451526,"cap":2.0,"phase1":{"volume":10,"price":32.875,"range":[32.01,33.74]},"resting":[["market_maker_1","buy",29.29,20],["market_maker_1","sell",32.01,10],["informed_1","sell",36.46,10],["student","buy",30.4,10],["student","sell",32.41,10]],"price":32.372,"volume":15,"buy_initiated":3,"sell_initiated":2,"agents":{"noise_1":{"kind":"noise","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[],"quotes":[],"market":[["sell",2,28.72]],"fills":[["sell",2,30.4,2]],"messages":[],"cash":290.87,"inventory":-10,"best_bid":30.4,"best_ask":32.01},"momentum_1":{"kind":"momentum","active":false,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":555.86,"inventory":-18,"best_bid":30.4,"best_ask":32.01},"reversal_1":{"kind":"reversal","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[],"quotes":[],"market":[["buy",3,32.71]],"fills":[["buy",3,32.01,2]],"messages":[],"cash":-880.59,"inventory":27,"best_bid":30.4,"best_ask":32.01},"market_maker_1":{"kind":"market_maker","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[],"quotes":[["buy",29.29,20],["sell",32.01,20]],"market":[],"fills":[["sell",10,32.875,1],["sell",3,32.01,2]],"messages":[],"cash":353.28,"inventory":-10,"best_bid":30.4,"best_ask":32.41},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[[11,"4C"],[12,"QH"],[13,"8D"],[14,"2D"],[15,"7H"],[16,"4S"],[17,"AD"]],"quotes":[["buy",33.74,10],["sell",36.46,10]],"market":[],"fills":[["buy",10,32.875,1]],"messages":[],"cash":-378.04,"inventory":12,"best_bid":30.4,"best_ask":32.01},"student":{"kind":"student","active":true,"mean":30.714285714285715,"sd":6.774166468451526,"packet":[],"quotes":[["buy",30.4,10],["sell",32.41,10]],"market":[],"fills":[["buy",2,30.4,2]],"messages":[],"cash":58.62,"inventory":-1,"best_bid":29.29,"best_ask":32.01}}},{"round":11,"card":"4C","target":false,"public_mean":30.975609756097562,"public_sd":6.809203975101566,"cap":2.0,"phase1":{"volume":10,"price":32.29,"range":[32.21,32.37]},"resting":[["market_maker_1","buy",29.84,20],["market_maker_1","sell",32.57,20],["informed_1","sell",35.1,10],["student","buy",30.2,10]],"price":31.719,"volume":20,"buy_initiated":4,"sell_initiated":6,"agents":{"noise_1":{"kind":"noise","active":true,"mean":30.975609756097562,"sd":6.809203975101566,"packet":[],"quotes":[],"market":[["buy",4,32.97]],"fills":[["buy",4,32.57,2]],"messages":[],"cash":160.59,"inventory":-6,"best_bid":30.2,"best_ask":32.57},"momentum_1":{"kind":"momentum","active":true,"mean":30.975609756097562,"sd":6.809203975101566,"packet":[],"quotes":[],"market":[["sell",6,28.98]],"fills":[["sell",6,30.2,2]],"messages":[],"cash":737.06,"inventory":-24,"best_bid":30.2,"best_ask":32.57},"reversal_1":{"kind":"reversal","active":false,"mean":30.975609756097562,"sd":6.809203975101566,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-880.59,"inventory":27,"best_bid":30.2,"best_ask":32.57},"market_maker_1":{"kind":"market_maker","active":true,"mean":30.975609756097562,"sd":6.809203975101566,"packet":[],"quotes":[["buy",29.84,20],["sell",32.57,20]],"market":[],"fills":[["sell",4,32.57,2]],"messages":[],"cash":483.56,"inventory":-14,"best_bid":30.2,"best_ask":35.1},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[[12,"QH"],[13,"8D"],[14,"2D"],[15,"7H"],[16,"4S"],[17,"AD"]],"quotes":[["buy",32.37,10],["sell",35.1,10]],"market":[],"fills":[["buy",10,32.29,1]],"messages":[],"cash":-700.94,"inventory":22,"best_bid":30.2,"best_ask":32.57},"student":{"kind":"student","active":true,"mean":30.975609756097562,"sd":6.809203975101566,"packet":[],"quotes":[["buy",30.2,10],["sell",32.21,10]],"market":[],"fills":[["sell",10,32.29,1],["buy",6,30.2,2]],"messages":[],"cash":200.32,"inventory":-5,"best_bid":29.84,"best_ask":32.57}}},{"round":12,"card":"QH","target":true,"public_mean":34.4,"public_sd":6.133890721606914,"cap":2.0,"phase1":{"volume":10,"price":34.12,"range":[33.9,34.34]},"resting":[["market_maker_1","buy",33.45,20],["market_maker_1","sell",35.92,20],["informed_1","buy",31.44,10],["student","sell",36.35,10]],"price":34.1926,"volume":19,"buy_initiated":3,"sell_initiated":6,"agents":{"noise_1":{"kind":"noise","active":false,"mean":34.4,"sd":6.133890721606914,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":160.59,"inventory":-6,"best_bid":33.45,"best_ask":35.92},"momentum_1":{"kind":"momentum","active":true,"mean":34.4,"sd":6.133890721606914,"packet":[],"quotes":[],"market":[["sell",6,32.4]],"fills":[["sell",6,33.45,2]],"messages":[],"cash":937.76,"inventory":-30,"best_bid":33.45,"best_ask":35.92},"reversal_1":{"kind":"reversal","active":true,"mean":34.4,"sd":6.133890721606914,"packet":[],"quotes":[],"market":[["buy",3,36.4]],"fills":[["buy",3,35.92,2]],"messages":[],"cash":-988.35,"inventory":30,"best_bid":33.45,"best_ask":35.92},"market_maker_1":{"kind":"market_maker","active":true,"mean":34.4,"sd":6.133890721606914,"packet":[],"quotes":[["buy",33.45,20],["sell",35.92,20]],"market":[],"fills":[["sell",3,35.92,2],["buy",6,33.45,2]],"messages":[],"cash":390.62,"inventory":-11,"best_bid":31.44,"best_ask":36.35},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[[13,"8D"],[14,"2D"],[15,"7H"],[16,"4S"],[17,"AD"]],"quotes":[["buy",31.44,10],["sell",33.9,10]],"market":[],"fills":[["sell",10,34.12,1]],"messages":[],"cash":-359.74,"inventory":12,"best_bid":33.45,"best_ask":35.92},"student":{"kind":"student","active":true,"mean":34.4,"sd":6.133890721606914,"packet":[],"quotes":[["buy",34.34,10],["sell",36.35,10]],"market":[],"fills":[["buy",10,34.12,1]],"messages":[],"cash":-140.88,"inventory":5,"best_bid":33.45,"best_ask":35.92}}},{"round":13,"card":"8D","target":false,"public_mean":34.205128205128204,"public_sd":6.176969601560071,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",33.19,20],["market_maker_1","sell",35.67,20],["informed_1","buy",32.65,10],["informed_1","sell",35.13,10],["student","buy",32.25,10],["student","sell",34.26,10]],"price":33.4575,"volume":12,"buy_initiated":3,"sell_initiated":9,"agents":{"noise_1":{"kind":"noise","active":true,"mean":34.205128205128204,"sd":6.176969601560071,"packet":[],"quotes":[],"market":[["buy",3,36.2]],"fills":[["buy",3,34.26,2]],"messages":[],"cash":57.81,"inventory":-3,"best_bid":33.19,"best_ask":34.26},"momentum_1":{"kind":"momentum","active":true,"mean":34.205128205128204,"sd":6.176969601560071,"packet":[],"quotes":[],"market":[["sell",6,32.21]],"fills":[["sell",6,33.19,2]],"messages":[],"cash":1136.9,"inventory":-36,"best_bid":33.19,"best_ask":34.26},"reversal_1":{"kind":"reversal","active":true,"mean":34.205128205128204,"sd":6.176969601560071,"packet":[],"quotes":[],"market":[["sell",3,32.21]],"fills":[["sell",3,33.19,2]],"messages":[],"cash":-888.78,"inventory":27,"best_bid":33.19,"best_ask":34.26},"market_maker_1":{"kind":"market_maker","active":true,"mean":34.205128205128204,"sd":6.176969601560071,"packet":[],"quotes":[["buy",33.19,20],["sell",35.67,20]],"market":[],"fills":[["buy",9,33.19,2]],"messages":[],"cash":91.91,"inventory":-2,"best_bid":32.65,"best_ask":34.26},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[[14,"2D"],[15,"7H"],[16,"4S"],[17,"AD"]],"quotes":[["buy",32.65,10],["sell",35.13,10]],"market":[],"fills":[],"messages":[],"cash":-359.74,"inventory":12,"best_bid":33.19,"best_ask":34.26},"student":{"kind":"student","active":true,"mean":34.205128205128204,"sd":6.176969601560071,"packet":[],"quotes":[["buy",32.25,10],["sell",34.26,10]],"market":[],"fills":[["sell",3,34.26,2]],"messages":[],"cash":-38.1,"inventory":2,"best_bid":33.19,"best_ask":35.13}}},{"round":14,"card":"2D","target":false,"public_mean":34.631578947368425,"public_sd":6.118737277500876,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",33.44,20],["market_maker_1","sell",35.9,20],["informed_1","buy",32.67,10],["informed_1","sell",35.13,10],["student","buy",33.25,10],["student","sell",35.26,10]],"price":33.83,"volume":13,"buy_initiated":3,"sell_initiated":10,"agents":{"noise_1":{"kind":"noise","active":true,"mean":34.631578947368425,"sd":6.118737277500876,"packet":[],"quotes":[],"market":[["sell",4,32.64]],"fills":[["sell",4,33.44,2]],"messages":[],"cash":191.57,"inventory":-7,"best_bid":33.44,"best_ask":35.13},"momentum_1":{"kind":"momentum","active":true,"mean":34.631578947368425,"sd":6.118737277500876,"packet":[],"quotes":[],"market":[["sell",6,32.64]],"fills":[["sell",6,33.44,2]],"messages":[],"cash":1337.54,"inventory":-42,"best_bid":33.44,"best_ask":35.13},"reversal_1":{"kind":"reversal","active":true,"mean":34.631578947368425,"sd":6.118737277500876,"packet":[],"quotes":[],"market":[["buy",3,36.63]],"fills":[["buy",3,35.13,2]],"messages":[],"cash":-994.17,"inventory":30,"best_bid":33.44,"best_ask":35.13},"market_maker_1":{"kind":"market_maker","active":true,"mean":34.631578947368425,"sd":6.118737277500876,"packet":[],"quotes":[["buy",33.44,20],["sell",35.9,20]],"market":[],"fills":[["buy",10,33.44,2]],"messages":[],"cash":-242.49,"inventory":8,"best_bid":33.25,"best_ask":35.13},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[[15,"7H"],[16,"4S"],[17,"AD"]],"quotes":[["buy",32.67,10],["sell",35.13,10]],"market":[],"fills":[["sell",3,35.13,2]],"messages":[],"cash":-254.35,"inventory":9,"best_bid":33.44,"best_ask":35.26},"student":{"kind":"student","active":true,"mean":34.631578947368425,"sd":6.118737277500876,"packet":[],"quotes":[["buy",33.25,10],["sell",35.26,10]],"market":[],"fills":[],"messages":[],"cash":-38.1,"inventory":2,"best_bid":33.44,"best_ask":35.13}}},{"round":15,"card":"7H","target":false,"public_mean":34.54054054054054,"public_sd":6.187438282569671,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",33.13,20],["market_maker_1","sell",35.62,20],["informed_1","buy",33.02,10],["informed_1","sell",35.5,10],["student","buy",33.15,10],["student","sell",35.16,10]],"price":34.0433,"volume":9,"buy_initiated":4,"sell_initiated":5,"agents":{"noise_1":{"kind":"noise","active":true,"mean":34.54054054054054,"sd":6.187438282569671,"packet":[],"quotes":[],"market":[["buy",4,36.54]],"fills":[["buy",4,35.16,2]],"messages":[],"cash":50.93,"inventory":-3,"best_bid":33.15,"best_ask":35.16},"momentum_1":{"kind":"momentum","active":true,"mean":34.54054054054054,"sd":6.187438282569671,"packet":[],"quotes":[],"market":[["sell",2,32.55]],"fills":[["sell",2,33.15,2]],"messages":[],"cash":1403.84,"inventory":-44,"best_bid":33.15,"best_ask":35.16},"reversal_1":{"kind":"reversal","active":true,"mean":34.54054054054054,"sd":6.187438282569671,"packet":[],"quotes":[],"market":[["sell",3,32.55]],"fills":[["sell",3,33.15,2]],"messages":[],"cash":-894.72,"inventory":27,"best_bid":33.15,"best_ask":35.16},"market_maker_1":{"kind":"market_maker","active":true,"mean":34.54054054054054,"sd":6.187438282569671,"packet":[],"quotes":[["buy",33.13,20],["sell",35.62,20]],"market":[],"fills":[],"messages":[],"cash":-242.49,"inventory":8,"best_bid":33.15,"best_ask":35.16},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[[16,"4S"],[17,"AD"]],"quotes":[["buy",33.02,10],["sell",35.5,10]],"market":[],"fills":[],"messages":[],"cash":-254.35,"inventory":9,"best_bid":33.15,"best_ask":35.16},"student":{"kind":"student","active":true,"mean":34.54054054054054,"sd":6.187438282569671,"packet":[],"quotes":[["buy",33.15,10],["sell",35.16,10]],"market":[],"fills":[["sell",4,35.16,2],["buy",5,33.15,2]],"messages":[],"cash":-63.21,"inventory":3,"best_bid":33.13,"best_ask":35.5}}},{"round":16,"card":"4S","target":false,"public_mean":34.77777777777778,"public_sd":6.226529121669491,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",33.36,20],["market_maker_1","sell",35.86,20],["informed_1","buy",33.0,10],["informed_1","sell",35.5,10],["student","buy",33.19,10],["student","sell",35.2,10]],"price":33.8857,"volume":7,"buy_initiated":2,"sell_initiated":5,"agents":{"noise_1":{"kind":"noise","active":true,"mean":34.77777777777778,"sd":6.226529121669491,"packet":[],"quotes":[],"market":[["sell",2,32.78]],"fills":[["sell",2,33.36,2]],"messages":[],"cash":117.65,"inventory":-5,"best_bid":33.36,"best_ask":35.2},"momentum_1":{"kind":"momentum","active":true,"mean":34.77777777777778,"sd":6.226529121669491,"packet":[],"quotes":[],"market":[["buy",2,36.77]],"fills":[["buy",2,35.2,2]],"messages":[],"cash":1333.44,"inventory":-42,"best_bid":33.36,"best_ask":35.2},"reversal_1":{"kind":"reversal","active":true,"mean":34.77777777777778,"sd":6.226529121669491,"packet":[],"quotes":[],"market":[["sell",3,32.78]],"fills":[["sell",3,33.36,2]],"messages":[],"cash":-794.64,"inventory":24,"best_bid":33.36,"best_ask":35.2},"market_maker_1":{"kind":"market_maker","active":true,"mean":34.77777777777778,"sd":6.226529121669491,"packet":[],"quotes":[["buy",33.36,20],["sell",35.86,20]],"market":[],"fills":[["buy",5,33.36,2]],"messages":[],"cash":-409.29,"inventory":13,"best_bid":33.19,"best_ask":35.2},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[[17,"AD"]],"quotes":[["buy",33.0,10],["sell",35.5,10]],"market":[],"fills":[],"messages":[],"cash":-254.35,"inventory":9,"best_bid":33.36,"best_ask":35.2},"student":{"kind":"student","active":true,"mean":34.77777777777778,"sd":6.226529121669491,"packet":[],"quotes":[["buy",33.19,10],["sell",35.2,10]],"market":[],"fills":[["sell",2,35.2,2]],"messages":[],"cash":7.19,"inventory":1,"best_bid":33.36,"best_ask":35.5}}},{"round":17,"card":"AD","target":false,"public_mean":35.37142857142857,"public_sd":6.072518933233374,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",33.89,20],["market_maker_1","sell",36.33,20],["informed_1","buy",33.06,10],["informed_1","sell",35.5,10],["student","buy",34.18,10],["student","sell",36.19,10]],"price":34.51,"volume":8,"buy_initiated":2,"sell_initiated":6,"agents":{"noise_1":{"kind":"noise","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[],"quotes":[],"market":[["sell",3,33.38]],"fills":[["sell",3,34.18,2]],"messages":[],"cash":220.19,"inventory":-8,"best_bid":34.18,"best_ask":35.5},"momentum_1":{"kind":"momentum","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[],"quotes":[],"market":[["buy",2,37.37]],"fills":[["buy",2,35.5,2]],"messages":[],"cash":1262.44,"inventory":-40,"best_bid":34.18,"best_ask":35.5},"reversal_1":{"kind":"reversal","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[],"quotes":[],"market":[["sell",3,33.38]],"fills":[["sell",3,34.18,2]],"messages":[],"cash":-692.1,"inventory":21,"best_bid":34.18,"best_ask":35.5},"market_maker_1":{"kind":"market_maker","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[],"quotes":[["buy",33.89,20],["sell",36.33,20]],"market":[],"fills":[],"messages":[],"cash":-409.29,"inventory":13,"best_bid":34.18,"best_ask":35.5},"informed_1":{"kind":"informed","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[],"quotes":[["buy",33.06,10],["sell",35.5,10]],"market":[],"fills":[["sell",2,35.5,2]],"messages":[],"cash":-183.35,"inventory":7,"best_bid":34.18,"best_ask":36.19},"student":{"kind":"student","active":true,"mean":35.37142857142857,"sd":6.072518933233374,"packet":[],"quotes":[["buy",34.18,10],["sell",36.19,10]],"market":[],"fills":[["buy",6,34.18,2]],"messages":[],"cash":-197.89,"inventory":7,"best_bid":33.89,"best_ask":35.5}}},{"round":18,"card":"5H","target":false,"public_mean":35.529411764705884,"public_sd":6.135976243990312,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",34.03,20],["market_maker_1","sell",36.5,20],["informed_1","buy",33.44,10],["informed_1","sell",35.9,10],["student","buy",33.21,10],["student","sell",35.22,10]],"price":35.22,"volume":4,"buy_initiated":4,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":35.529411764705884,"sd":6.135976243990312,"packet":[],"quotes":[],"market":[["buy",2,37.52]],"fills":[["buy",2,35.22,2]],"messages":[],"cash":149.75,"inventory":-6,"best_bid":34.03,"best_ask":35.22},"momentum_1":{"kind":"momentum","active":true,"mean":35.529411764705884,"sd":6.135976243990312,"packet":[],"quotes":[],"market":[["buy",2,37.52]],"fills":[["buy",2,35.22,2]],"messages":[],"cash":1192.0,"inventory":-38,"best_bid":34.03,"best_ask":35.22},"reversal_1":{"kind":"reversal","active":false,"mean":35.529411764705884,"sd":6.135976243990312,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-692.1,"inventory":21,"best_bid":34.03,"best_ask":35.22},"market_maker_1":{"kind":"market_maker","active":true,"mean":35.529411764705884,"sd":6.135976243990312,"packet":[],"quotes":[["buy",34.03,20],["sell",36.5,20]],"market":[],"fills":[],"messages":[],"cash":-409.29,"inventory":13,"best_bid":33.44,"best_ask":35.22},"informed_1":{"kind":"informed","active":true,"mean":35.529411764705884,"sd":6.135976243990312,"packet":[],"quotes":[["buy",33.44,10],["sell",35.9,10]],"market":[],"fills":[],"messages":[],"cash":-183.35,"inventory":7,"best_bid":34.03,"best_ask":35.22},"student":{"kind":"student","active":true,"mean":35.529411764705884,"sd":6.135976243990312,"packet":[],"quotes":[["buy",33.21,10],["sell",35.22,10]],"market":[],"fills":[["sell",4,35.22,2]],"messages":[],"cash":-57.01,"inventory":3,"best_bid":34.03,"best_ask":35.9}}},{"round":19,"card":"JC","target":false,"public_mean":35.09090909090909,"public_sd":6.098254277591234,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",33.6,20],["market_maker_1","sell",36.05,20],["informed_1","buy",33.01,10],["informed_1","sell",35.46,10],["student","buy",33.53,10],["student","sell",35.54,10]],"price":33.972,"volume":10,"buy_initiated":2,"sell_initiated":8,"agents":{"noise_1":{"kind":"noise","active":true,"mean":35.09090909090909,"sd":6.098254277591234,"packet":[],"quotes":[],"market":[["sell",5,33.1]],"fills":[["sell",5,33.6,2]],"messages":[],"cash":317.75,"inventory":-11,"best_bid":33.6,"best_ask":35.46},"momentum_1":{"kind":"momentum","active":true,"mean":35.09090909090909,"sd":6.098254277591234,"packet":[],"quotes":[],"market":[["buy",2,37.09]],"fills":[["buy",2,35.46,2]],"messages":[],"cash":1121.08,"inventory":-36,"best_bid":33.6,"best_ask":35.46},"reversal_1":{"kind":"reversal","active":true,"mean":35.09090909090909,"sd":6.098254277591234,"packet":[],"quotes":[],"market":[["sell",3,33.1]],"fills":[["sell",3,33.6,2]],"messages":[],"cash":-591.3,"inventory":18,"best_bid":33.6,"best_ask":35.46},"market_maker_1":{"kind":"market_maker","active":true,"mean":35.09090909090909,"sd":6.098254277591234,"packet":[],"quotes":[["buy",33.6,20],["sell",36.05,20]],"market":[],"fills":[["buy",8,33.6,2]],"messages":[],"cash":-678.09,"inventory":21,"best_bid":33.53,"best_ask":35.46},"informed_1":{"kind":"informed","active":true,"mean":35.09090909090909,"sd":6.098254277591234,"packet":[],"quotes":[["buy",33.01,10],["sell",35.46,10]],"market":[],"fills":[["sell",2,35.46,2]],"messages":[],"cash":-112.43,"inventory":5,"best_bid":33.6,"best_ask":35.54},"student":{"kind":"student","active":true,"mean":35.09090909090909,"sd":6.098254277591234,"packet":[],"quotes":[["buy",33.53,10],["sell",35.54,10]],"market":[],"fills":[],"messages":[],"cash":-57.01,"inventory":3,"best_bid":33.6,"best_ask":35.46}}},{"round":20,"card":"QC","target":false,"public_mean":34.625,"public_sd":6.050234932788601,"cap":2.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",32.99,20],["market_maker_1","sell",35.42,20],["informed_1","buy",32.8,10],["informed_1","sell",35.24,10],["student","buy",33.07,10],["student","sell",35.08,10]],"price":33.874,"volume":5,"buy_initiated":2,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":true,"mean":34.625,"sd":6.050234932788601,"packet":[],"quotes":[],"market":[["buy",2,36.62]],"fills":[["buy",2,35.08,2]],"messages":[],"cash":247.59,"inventory":-9,"best_bid":33.07,"best_ask":35.08},"momentum_1":{"kind":"momentum","active":false,"mean":34.625,"sd":6.050234932788601,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":1121.08,"inventory":-36,"best_bid":33.07,"best_ask":35.08},"reversal_1":{"kind":"reversal","active":true,"mean":34.625,"sd":6.050234932788601,"packet":[],"quotes":[],"market":[["sell",3,32.63]],"fills":[["sell",3,33.07,2]],"messages":[],"cash":-492.09,"inventory":15,"best_bid":33.07,"best_ask":35.08},"market_maker_1":{"kind":"market_maker","active":true,"mean":34.625,"sd":6.050234932788601,"packet":[],"quotes":[["buy",32.99,20],["sell",35.42,20]],"market":[],"fills":[],"messages":[],"cash":-678.09,"inventory":21,"best_bid":33.07,"best_ask":35.08},"informed_1":{"kind":"informed","active":true,"mean":34.625,"sd":6.050234932788601,"packet":[],"quotes":[["buy",32.8,10],["sell",35.24,10]],"market":[],"fills":[],"messages":[],"cash":-112.43,"inventory":5,"best_bid":33.07,"best_ask":35.08},"student":{"kind":"student","active":true,"mean":34.625,"sd":6.050234932788601,"packet":[],"quotes":[["buy",33.07,10],["sell",35.08,10]],"market":[],"fills":[["sell",2,35.08,2],["buy",3,33.07,2]],"messages":[],"cash":-86.06,"inventory":4,"best_bid":32.99,"best_ask":35.24}}},{"round":21,"card":"6S","target":false,"public_mean":34.64516129032258,"public_sd":6.1358196712828486,"cap":2.0,"phase1":{"volume":10,"price":35.3,"range":[35.26,35.34]},"resting":[["market_maker_1","buy",32.98,20],["market_maker_1","sell",35.45,20],["informed_1","buy",32.8,10],["student","sell",37.35,10]],"price":35.3563,"volume":16,"buy_initiated":6,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":34.64516129032258,"sd":6.1358196712828486,"packet":[],"quotes":[],"market":[["buy",1,36.64]],"fills":[["buy",1,35.45,2]],"messages":[],"cash":212.14,"inventory":-8,"best_bid":32.98,"best_ask":35.45},"momentum_1":{"kind":"momentum","active":true,"mean":34.64516129032258,"sd":6.1358196712828486,"packet":[],"quotes":[],"market":[["buy",2,36.64]],"fills":[["buy",2,35.45,2]],"messages":[],"cash":1050.18,"inventory":-34,"best_bid":32.98,"best_ask":35.45},"reversal_1":{"kind":"reversal","active":true,"mean":34.64516129032258,"sd":6.1358196712828486,"packet":[],"quotes":[],"market":[["buy",3,36.64]],"fills":[["buy",3,35.45,2]],"messages":[],"cash":-598.44,"inventory":18,"best_bid":32.98,"best_ask":35.45},"market_maker_1":{"kind":"market_maker","active":true,"mean":34.64516129032258,"sd":6.1358196712828486,"packet":[],"quotes":[["buy",32.98,20],["sell",35.45,20]],"market":[],"fills":[["sell",6,35.45,2]],"messages":[],"cash":-465.39,"inventory":15,"best_bid":32.8,"best_ask":37.35},"informed_1":{"kind":"informed","active":true,"mean":34.64516129032258,"sd":6.1358196712828486,"packet":[],"quotes":[["buy",32.8,10],["sell",35.26,10]],"market":[],"fills":[["sell",10,35.3,1]],"messages":[],"cash":240.57,"inventory":-5,"best_bid":32.98,"best_ask":35.45},"student":{"kind":"student","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[[22,"KC"],[23,"10D"],[24,"JS"],[25,"9C"]],"quotes":[["buy",35.34,10],["sell",37.35,10]],"market":[],"fills":[["buy",10,35.3,1]],"messages":[],"cash":-439.06,"inventory":14,"best_bid":32.98,"best_ask":35.45}}},{"round":22,"card":"KC","target":true,"public_mean":38.1,"public_sd":5.363381588975888,"cap":1.5,"phase1":{"volume":10,"price":36.78,"range":[36.0,37.56]},"resting":[["market_maker_1","buy",36.75,20],["market_maker_1","sell",38.91,20],["informed_1","sell",39.71,10],["student","buy",33.99,10]],"price":37.49,"volume":15,"buy_initiated":5,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":false,"mean":38.1,"sd":5.363381588975888,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":212.14,"inventory":-8,"best_bid":36.75,"best_ask":38.91},"momentum_1":{"kind":"momentum","active":true,"mean":38.1,"sd":5.363381588975888,"packet":[],"quotes":[],"market":[["buy",2,39.6]],"fills":[["buy",2,38.91,2]],"messages":[],"cash":972.36,"inventory":-32,"best_bid":36.75,"best_ask":38.91},"reversal_1":{"kind":"reversal","active":true,"mean":38.1,"sd":5.363381588975888,"packet":[],"quotes":[],"market":[["buy",3,39.6]],"fills":[["buy",3,38.91,2]],"messages":[],"cash":-715.17,"inventory":21,"best_bid":36.75,"best_ask":38.91},"market_maker_1":{"kind":"market_maker","active":true,"mean":38.1,"sd":5.363381588975888,"packet":[],"quotes":[["buy",36.75,20],["sell",38.91,20]],"market":[],"fills":[["sell",5,38.91,2]],"messages":[],"cash":-270.84,"inventory":10,"best_bid":33.99,"best_ask":39.71},"informed_1":{"kind":"informed","active":true,"mean":38.1,"sd":5.363381588975888,"packet":[],"quotes":[["buy",37.56,10],["sell",39.71,10]],"market":[],"fills":[["buy",10,36.78,1]],"messages":[],"cash":-127.23,"inventory":5,"best_bid":36.75,"best_ask":38.91},"student":{"kind":"student","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[[23,"10D"],[24,"JS"],[25,"9C"]],"quotes":[["buy",33.99,10],["sell",36.0,10]],"market":[],"fills":[["sell",10,36.78,1]],"messages":[],"cash":-71.26,"inventory":4,"best_bid":36.75,"best_ask":38.91}}},{"round":23,"card":"10D","target":false,"public_mean":37.689655172413794,"public_sd":5.302405939579598,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",36.45,20],["market_maker_1","sell",38.58,20],["informed_1","buy",36.09,10],["informed_1","sell",38.22,10],["student","buy",35.34,10],["student","sell",37.35,10]],"price":37.35,"volume":8,"buy_initiated":8,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":37.689655172413794,"sd":5.302405939579598,"packet":[],"quotes":[],"market":[["buy",2,39.18]],"fills":[["buy",2,37.35,2]],"messages":[],"cash":137.44,"inventory":-6,"best_bid":36.45,"best_ask":37.35},"momentum_1":{"kind":"momentum","active":true,"mean":37.689655172413794,"sd":5.302405939579598,"packet":[],"quotes":[],"market":[["buy",6,39.18]],"fills":[["buy",6,37.35,2]],"messages":[],"cash":748.26,"inventory":-26,"best_bid":36.45,"best_ask":37.35},"reversal_1":{"kind":"reversal","active":false,"mean":37.689655172413794,"sd":5.302405939579598,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-715.17,"inventory":21,"best_bid":36.45,"best_ask":37.35},"market_maker_1":{"kind":"market_maker","active":true,"mean":37.689655172413794,"sd":5.302405939579598,"packet":[],"quotes":[["buy",36.45,20],["sell",38.58,20]],"market":[],"fills":[],"messages":[],"cash":-270.84,"inventory":10,"best_bid":36.09,"best_ask":37.35},"informed_1":{"kind":"informed","active":true,"mean":37.689655172413794,"sd":5.302405939579598,"packet":[],"quotes":[["buy",36.09,10],["sell",38.22,10]],"market":[],"fills":[],"messages":[],"cash":-127.23,"inventory":5,"best_bid":36.45,"best_ask":37.35},"student":{"kind":"student","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[[24,"JS"],[25,"9C"]],"quotes":[["buy",35.34,10],["sell",37.35,10]],"market":[],"fills":[["sell",8,37.35,2]],"messages":[],"cash":227.54,"inventory":-4,"best_bid":36.45,"best_ask":38.22}}},{"round":24,"card":"JS","target":false,"public_mean":37.25,"public_sd":5.2255667270687125,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",36.03,20],["market_maker_1","sell",38.13,20],["informed_1","buy",35.86,10],["informed_1","sell",37.96,10],["student","buy",36.43,10],["student","sell",38.44,10]],"price":36.8125,"volume":4,"buy_initiated":1,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":true,"mean":37.25,"sd":5.2255667270687125,"packet":[],"quotes":[],"market":[["buy",1,38.75]],"fills":[["buy",1,37.96,2]],"messages":[],"cash":99.48,"inventory":-5,"best_bid":36.43,"best_ask":37.96},"momentum_1":{"kind":"momentum","active":false,"mean":37.25,"sd":5.2255667270687125,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":748.26,"inventory":-26,"best_bid":36.43,"best_ask":37.96},"reversal_1":{"kind":"reversal","active":true,"mean":37.25,"sd":5.2255667270687125,"packet":[],"quotes":[],"market":[["sell",3,35.75]],"fills":[["sell",3,36.43,2]],"messages":[],"cash":-605.88,"inventory":18,"best_bid":36.43,"best_ask":37.96},"market_maker_1":{"kind":"market_maker","active":true,"mean":37.25,"sd":5.2255667270687125,"packet":[],"quotes":[["buy",36.03,20],["sell",38.13,20]],"market":[],"fills":[],"messages":[],"cash":-270.84,"inventory":10,"best_bid":36.43,"best_ask":37.96},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[[25,"9C"],[26,"9H"],[27,"6C"],[28,"2C"],[29,"5S"],[30,"4H"],[31,"4D"]],"quotes":[["buy",35.86,10],["sell",37.96,10]],"market":[],"fills":[["sell",1,37.96,2]],"messages":[],"cash":-89.27,"inventory":4,"best_bid":36.43,"best_ask":38.13},"student":{"kind":"student","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[[25,"9C"]],"quotes":[["buy",36.43,10],["sell",38.44,10]],"market":[],"fills":[["buy",3,36.43,2]],"messages":[],"cash":118.25,"inventory":-1,"best_bid":36.03,"best_ask":37.96}}},{"round":25,"card":"9C","target":false,"public_mean":36.888888888888886,"public_sd":5.206468327056814,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",35.67,20],["market_maker_1","sell",37.76,20],["informed_1","buy",35.97,10],["informed_1","sell",38.06,10],["student","buy",36.09,10],["student","sell",38.1,10]],"price":36.925,"volume":10,"buy_initiated":5,"sell_initiated":5,"agents":{"noise_1":{"kind":"noise","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[],"quotes":[],"market":[["sell",5,35.39]],"fills":[["sell",5,36.09,2]],"messages":[],"cash":279.93,"inventory":-10,"best_bid":36.09,"best_ask":37.76},"momentum_1":{"kind":"momentum","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[],"quotes":[],"market":[["buy",2,38.38]],"fills":[["buy",2,37.76,2]],"messages":[],"cash":672.74,"inventory":-24,"best_bid":36.09,"best_ask":37.76},"reversal_1":{"kind":"reversal","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[],"quotes":[],"market":[["buy",3,38.38]],"fills":[["buy",3,37.76,2]],"messages":[],"cash":-719.16,"inventory":21,"best_bid":36.09,"best_ask":37.76},"market_maker_1":{"kind":"market_maker","active":true,"mean":36.888888888888886,"sd":5.206468327056814,"packet":[],"quotes":[["buy",35.67,20],["sell",37.76,20]],"market":[],"fills":[["sell",5,37.76,2]],"messages":[],"cash":-82.04,"inventory":5,"best_bid":36.09,"best_ask":38.06},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[[26,"9H"],[27,"6C"],[28,"2C"],[29,"5S"],[30,"4H"],[31,"4D"]],"quotes":[["buy",35.97,10],["sell",38.06,10]],"market":[],"fills":[],"messages":[],"cash":-89.27,"inventory":4,"best_bid":36.09,"best_ask":37.76},"student":{"kind":"student","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[[26,"9H"],[27,"6C"],[28,"2C"],[29,"5S"]],"quotes":[["buy",36.09,10],["sell",38.1,10]],"market":[],"fills":[["buy",5,36.09,2]],"messages":[],"cash":-62.2,"inventory":4,"best_bid":35.97,"best_ask":37.76}}},{"round":26,"card":"9H","target":false,"public_mean":36.5,"public_sd":5.177243103606991,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",35.37,20],["market_maker_1","sell",37.45,20],["informed_1","buy",35.97,10],["informed_1","sell",38.05,10],["student","buy",35.38,10],["student","sell",37.39,10]],"price":37.1533,"volume":6,"buy_initiated":5,"sell_initiated":1,"agents":{"noise_1":{"kind":"noise","active":true,"mean":36.5,"sd":5.177243103606991,"packet":[],"quotes":[],"market":[["sell",1,35.0]],"fills":[["sell",1,35.97,2]],"messages":[],"cash":315.9,"inventory":-11,"best_bid":35.97,"best_ask":37.39},"momentum_1":{"kind":"momentum","active":true,"mean":36.5,"sd":5.177243103606991,"packet":[],"quotes":[],"market":[["buy",2,38.0]],"fills":[["buy",2,37.39,2]],"messages":[],"cash":597.96,"inventory":-22,"best_bid":35.97,"best_ask":37.39},"reversal_1":{"kind":"reversal","active":true,"mean":36.5,"sd":5.177243103606991,"packet":[],"quotes":[],"market":[["buy",3,38.0]],"fills":[["buy",3,37.39,2]],"messages":[],"cash":-831.33,"inventory":24,"best_bid":35.97,"best_ask":37.39},"market_maker_1":{"kind":"market_maker","active":true,"mean":36.5,"sd":5.177243103606991,"packet":[],"quotes":[["buy",35.37,20],["sell",37.45,20]],"market":[],"fills":[],"messages":[],"cash":-82.04,"inventory":5,"best_bid":35.97,"best_ask":37.39},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[[27,"6C"],[28,"2C"],[29,"5S"],[30,"4H"],[31,"4D"]],"quotes":[["buy",35.97,10],["sell",38.05,10]],"market":[],"fills":[["buy",1,35.97,2]],"messages":[],"cash":-125.24,"inventory":5,"best_bid":35.38,"best_ask":37.39},"student":{"kind":"student","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[[27,"6C"],[28,"2C"],[29,"5S"]],"quotes":[["buy",35.38,10],["sell",37.39,10]],"market":[],"fills":[["sell",5,37.39,2]],"messages":[],"cash":124.75,"inventory":-1,"best_bid":35.97,"best_ask":37.45}}},{"round":27,"card":"6C","target":false,"public_mean":36.44,"public_sd":5.267485168465119,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",35.29,20],["market_maker_1","sell",37.41,20],["informed_1","buy",35.84,10],["informed_1","sell",37.96,10],["student","buy",36.09,10],["student","sell",38.1,10]],"price":36.09,"volume":4,"buy_initiated":0,"sell_initiated":4,"agents":{"noise_1":{"kind":"noise","active":true,"mean":36.44,"sd":5.267485168465119,"packet":[],"quotes":[],"market":[["sell",1,34.94]],"fills":[["sell",1,36.09,2]],"messages":[],"cash":351.99,"inventory":-12,"best_bid":36.09,"best_ask":37.41},"momentum_1":{"kind":"momentum","active":false,"mean":36.44,"sd":5.267485168465119,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":597.96,"inventory":-22,"best_bid":36.09,"best_ask":37.41},"reversal_1":{"kind":"reversal","active":true,"mean":36.44,"sd":5.267485168465119,"packet":[],"quotes":[],"market":[["sell",3,34.94]],"fills":[["sell",3,36.09,2]],"messages":[],"cash":-723.06,"inventory":21,"best_bid":36.09,"best_ask":37.41},"market_maker_1":{"kind":"market_maker","active":true,"mean":36.44,"sd":5.267485168465119,"packet":[],"quotes":[["buy",35.29,20],["sell",37.41,20]],"market":[],"fills":[],"messages":[],"cash":-82.04,"inventory":5,"best_bid":36.09,"best_ask":37.96},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[[28,"2C"],[29,"5S"],[30,"4H"],[31,"4D"]],"quotes":[["buy",35.84,10],["sell",37.96,10]],"market":[],"fills":[],"messages":[],"cash":-125.24,"inventory":5,"best_bid":36.09,"best_ask":37.41},"student":{"kind":"student","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[[28,"2C"],[29,"5S"]],"quotes":[["buy",36.09,10],["sell",38.1,10]],"market":[],"fills":[["buy",4,36.09,2]],"messages":[],"cash":-19.61,"inventory":3,"best_bid":35.84,"best_ask":37.41}}},{"round":28,"card":"2C","target":false,"public_mean":36.875,"public_sd":5.229579852606002,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",35.74,20],["market_maker_1","sell",37.84,20],["informed_1","buy",35.85,10],["informed_1","sell",37.96,10],["student","buy",35.53,10],["student","sell",37.54,10]],"price":36.9767,"volume":3,"buy_initiated":2,"sell_initiated":1,"agents":{"noise_1":{"kind":"noise","active":true,"mean":36.875,"sd":5.229579852606002,"packet":[],"quotes":[],"market":[["sell",1,35.38]],"fills":[["sell",1,35.85,2]],"messages":[],"cash":387.84,"inventory":-13,"best_bid":35.85,"best_ask":37.54},"momentum_1":{"kind":"momentum","active":true,"mean":36.875,"sd":5.229579852606002,"packet":[],"quotes":[],"market":[["buy",2,38.37]],"fills":[["buy",2,37.54,2]],"messages":[],"cash":522.88,"inventory":-20,"best_bid":35.85,"best_ask":37.54},"reversal_1":{"kind":"reversal","active":false,"mean":36.875,"sd":5.229579852606002,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-723.06,"inventory":21,"best_bid":35.85,"best_ask":37.54},"market_maker_1":{"kind":"market_maker","active":true,"mean":36.875,"sd":5.229579852606002,"packet":[],"quotes":[["buy",35.74,20],["sell",37.84,20]],"market":[],"fills":[],"messages":[],"cash":-82.04,"inventory":5,"best_bid":35.85,"best_ask":37.54},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[[29,"5S"],[30,"4H"],[31,"4D"]],"quotes":[["buy",35.85,10],["sell",37.96,10]],"market":[],"fills":[["buy",1,35.85,2]],"messages":[],"cash":-161.09,"inventory":6,"best_bid":35.74,"best_ask":37.54},"student":{"kind":"student","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[[29,"5S"]],"quotes":[["buy",35.53,10],["sell",37.54,10]],"market":[],"fills":[["sell",2,37.54,2]],"messages":[],"cash":55.47,"inventory":1,"best_bid":35.85,"best_ask":37.84}}},{"round":29,"card":"5S","target":false,"public_mean":36.95652173913044,"public_sd":5.325945791466347,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",35.8,20],["market_maker_1","sell",37.94,20],["informed_1","buy",35.72,10],["informed_1","sell",37.86,10],["student","buy",35.81,10],["student","sell",37.82,10]],"price":36.48,"volume":6,"buy_initiated":2,"sell_initiated":4,"agents":{"noise_1":{"kind":"noise","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[],"quotes":[],"market":[["sell",1,35.46]],"fills":[["sell",1,35.81,2]],"messages":[],"cash":423.65,"inventory":-14,"best_bid":35.81,"best_ask":37.82},"momentum_1":{"kind":"momentum","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[],"quotes":[],"market":[["buy",2,38.45]],"fills":[["buy",2,37.82,2]],"messages":[],"cash":447.24,"inventory":-18,"best_bid":35.81,"best_ask":37.82},"reversal_1":{"kind":"reversal","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[],"quotes":[],"market":[["sell",3,35.46]],"fills":[["sell",3,35.81,2]],"messages":[],"cash":-615.63,"inventory":18,"best_bid":35.81,"best_ask":37.82},"market_maker_1":{"kind":"market_maker","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[],"quotes":[["buy",35.8,20],["sell",37.94,20]],"market":[],"fills":[],"messages":[],"cash":-82.04,"inventory":5,"best_bid":35.81,"best_ask":37.82},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[[30,"4H"],[31,"4D"]],"quotes":[["buy",35.72,10],["sell",37.86,10]],"market":[],"fills":[],"messages":[],"cash":-161.09,"inventory":6,"best_bid":35.81,"best_ask":37.82},"student":{"kind":"student","active":true,"mean":36.95652173913044,"sd":5.325945791466347,"packet":[],"quotes":[["buy",35.81,10],["sell",37.82,10]],"market":[],"fills":[["sell",2,37.82,2],["buy",4,35.81,2]],"messages":[],"cash":-12.13,"inventory":3,"best_bid":35.8,"best_ask":37.86}}},{"round":30,"card":"4H","target":false,"public_mean":37.18181818181819,"public_sd":5.400161788647218,"cap":1.5,"phase1":{"volume":10,"price":38.99,"range":[37.87,40.11]},"resting":[["market_maker_1","buy",36.01,20],["market_maker_1","sell",38.18,20],["informed_1","buy",35.7,10],["student","sell",42.12,10]],"price":38.4307,"volume":15,"buy_initiated":3,"sell_initiated":2,"agents":{"noise_1":{"kind":"noise","active":false,"mean":37.18181818181819,"sd":5.400161788647218,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":423.65,"inventory":-14,"best_bid":36.01,"best_ask":38.18},"momentum_1":{"kind":"momentum","active":true,"mean":37.18181818181819,"sd":5.400161788647218,"packet":[],"quotes":[],"market":[["sell",2,35.69]],"fills":[["sell",2,36.01,2]],"messages":[],"cash":519.26,"inventory":-20,"best_bid":36.01,"best_ask":38.18},"reversal_1":{"kind":"reversal","active":true,"mean":37.18181818181819,"sd":5.400161788647218,"packet":[],"quotes":[],"market":[["buy",3,38.68]],"fills":[["buy",3,38.18,2]],"messages":[],"cash":-730.17,"inventory":21,"best_bid":36.01,"best_ask":38.18},"market_maker_1":{"kind":"market_maker","active":true,"mean":37.18181818181819,"sd":5.400161788647218,"packet":[],"quotes":[["buy",36.01,20],["sell",38.18,20]],"market":[],"fills":[["sell",3,38.18,2],["buy",2,36.01,2]],"messages":[],"cash":-39.52,"inventory":4,"best_bid":35.7,"best_ask":42.12},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[[31,"4D"]],"quotes":[["buy",35.7,10],["sell",37.87,10]],"market":[],"fills":[["sell",10,38.99,1]],"messages":[],"cash":228.81,"inventory":-4,"best_bid":36.01,"best_ask":38.18},"student":{"kind":"student","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[[31,"4D"],[32,"JH"],[33,"6H"],[34,"3S"]],"quotes":[["buy",40.11,10],["sell",42.12,10]],"market":[],"fills":[["buy",10,38.99,1]],"messages":[],"cash":-402.03,"inventory":13,"best_bid":36.01,"best_ask":38.18}}},{"round":31,"card":"4D","target":false,"public_mean":37.42857142857143,"public_sd":5.476107659829271,"cap":1.5,"phase1":{"volume":10,"price":38.745,"range":[38.46,39.03]},"resting":[["market_maker_1","buy",36.26,20],["market_maker_1","sell",38.46,10],["informed_1","buy",36.77,10],["informed_1","sell",38.97,10],["student","sell",41.04,10]],"price":38.349,"volume":20,"buy_initiated":7,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[],"quotes":[],"market":[["buy",5,38.92]],"fills":[["buy",5,38.46,2]],"messages":[],"cash":231.35,"inventory":-9,"best_bid":36.77,"best_ask":38.46},"momentum_1":{"kind":"momentum","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[],"quotes":[],"market":[["buy",2,38.92]],"fills":[["buy",2,38.46,2]],"messages":[],"cash":442.34,"inventory":-18,"best_bid":36.77,"best_ask":38.46},"reversal_1":{"kind":"reversal","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[],"quotes":[],"market":[["sell",3,35.93]],"fills":[["sell",3,36.77,2]],"messages":[],"cash":-619.86,"inventory":18,"best_bid":36.77,"best_ask":38.46},"market_maker_1":{"kind":"market_maker","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[],"quotes":[["buy",36.26,20],["sell",38.46,20]],"market":[],"fills":[["sell",10,38.745,1],["sell",7,38.46,2]],"messages":[],"cash":617.15,"inventory":-13,"best_bid":36.77,"best_ask":38.97},"informed_1":{"kind":"informed","active":true,"mean":37.42857142857143,"sd":5.476107659829271,"packet":[],"quotes":[["buy",36.77,10],["sell",38.97,10]],"market":[],"fills":[["buy",3,36.77,2]],"messages":[],"cash":118.5,"inventory":-1,"best_bid":36.26,"best_ask":38.46},"student":{"kind":"student","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[[32,"JH"],[33,"6H"],[34,"3S"]],"quotes":[["buy",39.03,10],["sell",41.04,10]],"market":[],"fills":[["buy",10,38.745,1]],"messages":[],"cash":-789.48,"inventory":23,"best_bid":36.77,"best_ask":38.46}}},{"round":32,"card":"JH","target":true,"public_mean":41.2,"public_sd":4.511039091407935,"cap":1.5,"phase1":{"volume":10,"price":40.22,"range":[39.95,40.49]},"resting":[["market_maker_1","buy",40.49,10],["market_maker_1","sell",42.3,20],["informed_1","buy",40.38,10],["informed_1","sell",42.2,10],["student","buy",37.94,10]],"price":40.88,"volume":15,"buy_initiated":5,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":false,"mean":41.2,"sd":4.511039091407935,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":231.35,"inventory":-9,"best_bid":40.49,"best_ask":42.2},"momentum_1":{"kind":"momentum","active":true,"mean":41.2,"sd":4.511039091407935,"packet":[],"quotes":[],"market":[["buy",2,42.7]],"fills":[["buy",2,42.2,2]],"messages":[],"cash":357.94,"inventory":-16,"best_bid":40.49,"best_ask":42.2},"reversal_1":{"kind":"reversal","active":true,"mean":41.2,"sd":4.511039091407935,"packet":[],"quotes":[],"market":[["buy",3,42.7]],"fills":[["buy",3,42.2,2]],"messages":[],"cash":-746.46,"inventory":21,"best_bid":40.49,"best_ask":42.2},"market_maker_1":{"kind":"market_maker","active":true,"mean":41.2,"sd":4.511039091407935,"packet":[],"quotes":[["buy",40.49,20],["sell",42.3,20]],"market":[],"fills":[["buy",10,40.22,1]],"messages":[],"cash":214.95,"inventory":-3,"best_bid":40.38,"best_ask":42.2},"informed_1":{"kind":"informed","active":true,"mean":41.2,"sd":4.511039091407935,"packet":[],"quotes":[["buy",40.38,10],["sell",42.2,10]],"market":[],"fills":[["sell",5,42.2,2]],"messages":[],"cash":329.5,"inventory":-6,"best_bid":40.49,"best_ask":42.3},"student":{"kind":"student","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[[33,"6H"],[34,"3S"]],"quotes":[["buy",37.94,10],["sell",39.95,10]],"market":[],"fills":[["sell",10,40.22,1]],"messages":[],"cash":-387.28,"inventory":13,"best_bid":40.49,"best_ask":42.2}}},{"round":33,"card":"6H","target":false,"public_mean":41.1578947368421,"public_sd":4.619268594863559,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",40.28,20],["market_maker_1","sell",42.13,20],["informed_1","buy",40.78,10],["informed_1","sell",42.64,10],["student","buy",39.03,10],["student","sell",41.04,10]],"price":40.8273,"volume":11,"buy_initiated":2,"sell_initiated":9,"agents":{"noise_1":{"kind":"noise","active":true,"mean":41.1578947368421,"sd":4.619268594863559,"packet":[],"quotes":[],"market":[["sell",6,39.66]],"fills":[["sell",6,40.78,2]],"messages":[],"cash":476.03,"inventory":-15,"best_bid":40.78,"best_ask":41.04},"momentum_1":{"kind":"momentum","active":true,"mean":41.1578947368421,"sd":4.619268594863559,"packet":[],"quotes":[],"market":[["buy",2,42.65]],"fills":[["buy",2,41.04,2]],"messages":[],"cash":275.86,"inventory":-14,"best_bid":40.78,"best_ask":41.04},"reversal_1":{"kind":"reversal","active":true,"mean":41.1578947368421,"sd":4.619268594863559,"packet":[],"quotes":[],"market":[["sell",3,39.66]],"fills":[["sell",3,40.78,2]],"messages":[],"cash":-624.12,"inventory":18,"best_bid":40.78,"best_ask":41.04},"market_maker_1":{"kind":"market_maker","active":true,"mean":41.1578947368421,"sd":4.619268594863559,"packet":[],"quotes":[["buy",40.28,20],["sell",42.13,20]],"market":[],"fills":[],"messages":[],"cash":214.95,"inventory":-3,"best_bid":40.78,"best_ask":41.04},"informed_1":{"kind":"informed","active":true,"mean":41.1578947368421,"sd":4.619268594863559,"packet":[],"quotes":[["buy",40.78,10],["sell",42.64,10]],"market":[],"fills":[["buy",9,40.78,2]],"messages":[],"cash":-37.52,"inventory":3,"best_bid":40.28,"best_ask":41.04},"student":{"kind":"student","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[[34,"3S"]],"quotes":[["buy",39.03,10],["sell",41.04,10]],"market":[],"fills":[["sell",2,41.04,2]],"messages":[],"cash":-305.2,"inventory":11,"best_bid":40.78,"best_ask":42.13}}},{"round":34,"card":"3S","target":false,"public_mean":41.44444444444444,"public_sd":4.659502748988202,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",40.55,20],["market_maker_1","sell",42.43,20],["informed_1","buy",40.23,10],["informed_1","sell",42.1,10],["student","buy",39.25,10],["student","sell",41.26,10]],"price":41.0233,"volume":6,"buy_initiated":4,"sell_initiated":2,"agents":{"noise_1":{"kind":"noise","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[],"quotes":[],"market":[["buy",1,42.94]],"fills":[["buy",1,41.26,2]],"messages":[],"cash":434.77,"inventory":-14,"best_bid":40.55,"best_ask":41.26},"momentum_1":{"kind":"momentum","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[],"quotes":[],"market":[["sell",2,39.95]],"fills":[["sell",2,40.55,2]],"messages":[],"cash":356.96,"inventory":-16,"best_bid":40.55,"best_ask":41.26},"reversal_1":{"kind":"reversal","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[],"quotes":[],"market":[["buy",3,42.94]],"fills":[["buy",3,41.26,2]],"messages":[],"cash":-747.9,"inventory":21,"best_bid":40.55,"best_ask":41.26},"market_maker_1":{"kind":"market_maker","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[],"quotes":[["buy",40.55,20],["sell",42.43,20]],"market":[],"fills":[["buy",2,40.55,2]],"messages":[],"cash":133.85,"inventory":-1,"best_bid":40.23,"best_ask":41.26},"informed_1":{"kind":"informed","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[],"quotes":[["buy",40.23,10],["sell",42.1,10]],"market":[],"fills":[],"messages":[],"cash":-37.52,"inventory":3,"best_bid":40.55,"best_ask":41.26},"student":{"kind":"student","active":true,"mean":41.44444444444444,"sd":4.659502748988202,"packet":[],"quotes":[["buy",39.25,10],["sell",41.26,10]],"market":[],"fills":[["sell",4,41.26,2]],"messages":[],"cash":-140.16,"inventory":7,"best_bid":40.55,"best_ask":42.1}}},{"round":35,"card":"10S","target":false,"public_mean":40.94117647058823,"public_sd":4.556450995538137,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",40.04,20],["market_maker_1","sell",41.87,20],["informed_1","buy",41.11,10],["informed_1","sell",42.94,10],["student","buy",39.21,10],["student","sell",41.22,10]],"price":41.165,"volume":6,"buy_initiated":3,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":true,"mean":40.94117647058823,"sd":4.556450995538137,"packet":[],"quotes":[],"market":[["buy",3,42.44]],"fills":[["buy",3,41.22,2]],"messages":[],"cash":311.11,"inventory":-11,"best_bid":41.11,"best_ask":41.22},"momentum_1":{"kind":"momentum","active":false,"mean":40.94117647058823,"sd":4.556450995538137,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":356.96,"inventory":-16,"best_bid":41.11,"best_ask":41.22},"reversal_1":{"kind":"reversal","active":true,"mean":40.94117647058823,"sd":4.556450995538137,"packet":[],"quotes":[],"market":[["sell",3,39.45]],"fills":[["sell",3,41.11,2]],"messages":[],"cash":-624.57,"inventory":18,"best_bid":41.11,"best_ask":41.22},"market_maker_1":{"kind":"market_maker","active":true,"mean":40.94117647058823,"sd":4.556450995538137,"packet":[],"quotes":[["buy",40.04,20],["sell",41.87,20]],"market":[],"fills":[],"messages":[],"cash":133.85,"inventory":-1,"best_bid":41.11,"best_ask":41.22},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[[36,"9S"],[37,"6D"],[38,"AC"],[39,"2H"],[40,"5D"],[41,"KD"],[42,"7S"]],"quotes":[["buy",41.11,10],["sell",42.94,10]],"market":[],"fills":[["buy",3,41.11,2]],"messages":[],"cash":-160.85,"inventory":6,"best_bid":40.04,"best_ask":41.22},"student":{"kind":"student","active":true,"mean":40.94117647058823,"sd":4.556450995538137,"packet":[],"quotes":[["buy",39.21,10],["sell",41.22,10]],"market":[],"fills":[["sell",3,41.22,2]],"messages":[],"cash":-16.5,"inventory":4,"best_bid":41.11,"best_ask":41.87}}},{"round":36,"card":"9S","target":false,"public_mean":40.5,"public_sd":4.51848057057532,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",39.61,20],["market_maker_1","sell",41.42,20],["informed_1","buy",40.85,10],["informed_1","sell",42.67,10],["student","buy",39.09,10],["student","sell",41.1,10]],"price":41.1,"volume":7,"buy_initiated":7,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":40.5,"sd":4.51848057057532,"packet":[],"quotes":[],"market":[["buy",1,42.0]],"fills":[["buy",1,41.1,2]],"messages":[],"cash":270.01,"inventory":-10,"best_bid":40.85,"best_ask":41.1},"momentum_1":{"kind":"momentum","active":true,"mean":40.5,"sd":4.51848057057532,"packet":[],"quotes":[],"market":[["buy",6,42.0]],"fills":[["buy",6,41.1,2]],"messages":[],"cash":110.36,"inventory":-10,"best_bid":40.85,"best_ask":41.1},"reversal_1":{"kind":"reversal","active":false,"mean":40.5,"sd":4.51848057057532,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-624.57,"inventory":18,"best_bid":40.85,"best_ask":41.1},"market_maker_1":{"kind":"market_maker","active":true,"mean":40.5,"sd":4.51848057057532,"packet":[],"quotes":[["buy",39.61,20],["sell",41.42,20]],"market":[],"fills":[],"messages":[],"cash":133.85,"inventory":-1,"best_bid":40.85,"best_ask":41.1},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[[37,"6D"],[38,"AC"],[39,"2H"],[40,"5D"],[41,"KD"],[42,"7S"]],"quotes":[["buy",40.85,10],["sell",42.67,10]],"market":[],"fills":[],"messages":[],"cash":-160.85,"inventory":6,"best_bid":39.61,"best_ask":41.1},"student":{"kind":"student","active":true,"mean":40.5,"sd":4.51848057057532,"packet":[],"quotes":[["buy",39.09,10],["sell",41.1,10]],"market":[],"fills":[["sell",7,41.1,2]],"messages":[],"cash":271.2,"inventory":-3,"best_bid":40.85,"best_ask":41.42}}},{"round":37,"card":"6D","target":false,"public_mean":40.4,"public_sd":4.646760264138979,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",39.48,20],["market_maker_1","sell",41.35,20],["informed_1","buy",40.81,10],["informed_1","sell",42.68,10],["student","buy",39.72,10],["student","sell",41.73,10]],"price":40.99,"volume":6,"buy_initiated":2,"sell_initiated":4,"agents":{"noise_1":{"kind":"noise","active":true,"mean":40.4,"sd":4.646760264138979,"packet":[],"quotes":[],"market":[["sell",1,38.9]],"fills":[["sell",1,40.81,2]],"messages":[],"cash":310.82,"inventory":-11,"best_bid":40.81,"best_ask":41.35},"momentum_1":{"kind":"momentum","active":true,"mean":40.4,"sd":4.646760264138979,"packet":[],"quotes":[],"market":[["buy",2,41.9]],"fills":[["buy",2,41.35,2]],"messages":[],"cash":27.66,"inventory":-8,"best_bid":40.81,"best_ask":41.35},"reversal_1":{"kind":"reversal","active":true,"mean":40.4,"sd":4.646760264138979,"packet":[],"quotes":[],"market":[["sell",3,38.9]],"fills":[["sell",3,40.81,2]],"messages":[],"cash":-502.14,"inventory":15,"best_bid":40.81,"best_ask":41.35},"market_maker_1":{"kind":"market_maker","active":true,"mean":40.4,"sd":4.646760264138979,"packet":[],"quotes":[["buy",39.48,20],["sell",41.35,20]],"market":[],"fills":[["sell",2,41.35,2]],"messages":[],"cash":216.55,"inventory":-3,"best_bid":40.81,"best_ask":41.73},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[[38,"AC"],[39,"2H"],[40,"5D"],[41,"KD"],[42,"7S"]],"quotes":[["buy",40.81,10],["sell",42.68,10]],"market":[],"fills":[["buy",4,40.81,2]],"messages":[],"cash":-324.09,"inventory":10,"best_bid":39.72,"best_ask":41.35},"student":{"kind":"student","active":true,"mean":40.4,"sd":4.646760264138979,"packet":[],"quotes":[["buy",39.72,10],["sell",41.73,10]],"market":[],"fills":[],"messages":[],"cash":271.2,"inventory":-3,"best_bid":40.81,"best_ask":41.35}}},{"round":38,"card":"AC","target":false,"public_mean":41.0,"public_sd":4.528299295043837,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",40.13,20],["market_maker_1","sell",41.96,20],["informed_1","buy",40.48,10],["informed_1","sell",42.3,10],["student","buy",40.3,10],["student","sell",42.31,10]],"price":41.6311,"volume":9,"buy_initiated":7,"sell_initiated":2,"agents":{"noise_1":{"kind":"noise","active":true,"mean":41.0,"sd":4.528299295043837,"packet":[],"quotes":[],"market":[["buy",4,42.5]],"fills":[["buy",4,41.96,2]],"messages":[],"cash":142.98,"inventory":-7,"best_bid":40.48,"best_ask":41.96},"momentum_1":{"kind":"momentum","active":true,"mean":41.0,"sd":4.528299295043837,"packet":[],"quotes":[],"market":[["sell",2,39.5]],"fills":[["sell",2,40.48,2]],"messages":[],"cash":108.62,"inventory":-10,"best_bid":40.48,"best_ask":41.96},"reversal_1":{"kind":"reversal","active":true,"mean":41.0,"sd":4.528299295043837,"packet":[],"quotes":[],"market":[["buy",3,42.5]],"fills":[["buy",3,41.96,2]],"messages":[],"cash":-628.02,"inventory":18,"best_bid":40.48,"best_ask":41.96},"market_maker_1":{"kind":"market_maker","active":true,"mean":41.0,"sd":4.528299295043837,"packet":[],"quotes":[["buy",40.13,20],["sell",41.96,20]],"market":[],"fills":[["sell",7,41.96,2]],"messages":[],"cash":510.27,"inventory":-10,"best_bid":40.48,"best_ask":42.3},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[[39,"2H"],[40,"5D"],[41,"KD"],[42,"7S"]],"quotes":[["buy",40.48,10],["sell",42.3,10]],"market":[],"fills":[["buy",2,40.48,2]],"messages":[],"cash":-405.05,"inventory":12,"best_bid":40.3,"best_ask":41.96},"student":{"kind":"student","active":true,"mean":41.0,"sd":4.528299295043837,"packet":[],"quotes":[["buy",40.3,10],["sell",42.31,10]],"market":[],"fills":[],"messages":[],"cash":271.2,"inventory":-3,"best_bid":40.48,"best_ask":41.96}}},{"round":39,"card":"2H","target":false,"public_mean":41.53846153846154,"public_sd":4.479847489655422,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",40.79,20],["market_maker_1","sell",42.59,20],["informed_1","buy",40.32,10],["informed_1","sell",42.13,10],["student","buy",40.83,10],["student","sell",42.84,10]],"price":41.48,"volume":6,"buy_initiated":3,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":true,"mean":41.53846153846154,"sd":4.479847489655422,"packet":[],"quotes":[],"market":[["sell",3,40.04]],"fills":[["sell",3,40.83,2]],"messages":[],"cash":265.47,"inventory":-10,"best_bid":40.83,"best_ask":42.13},"momentum_1":{"kind":"momentum","active":false,"mean":41.53846153846154,"sd":4.479847489655422,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":108.62,"inventory":-10,"best_bid":40.83,"best_ask":42.13},"reversal_1":{"kind":"reversal","active":true,"mean":41.53846153846154,"sd":4.479847489655422,"packet":[],"quotes":[],"market":[["buy",3,43.03]],"fills":[["buy",3,42.13,2]],"messages":[],"cash":-754.41,"inventory":21,"best_bid":40.83,"best_ask":42.13},"market_maker_1":{"kind":"market_maker","active":true,"mean":41.53846153846154,"sd":4.479847489655422,"packet":[],"quotes":[["buy",40.79,20],["sell",42.59,20]],"market":[],"fills":[],"messages":[],"cash":510.27,"inventory":-10,"best_bid":40.83,"best_ask":42.13},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[[40,"5D"],[41,"KD"],[42,"7S"]],"quotes":[["buy",40.32,10],["sell",42.13,10]],"market":[],"fills":[["sell",3,42.13,2]],"messages":[],"cash":-278.66,"inventory":9,"best_bid":40.83,"best_ask":42.59},"student":{"kind":"student","active":true,"mean":41.53846153846154,"sd":4.479847489655422,"packet":[],"quotes":[["buy",40.83,10],["sell",42.84,10]],"market":[],"fills":[["buy",3,40.83,2]],"messages":[],"cash":148.71,"inventory":0,"best_bid":40.79,"best_ask":42.13}}},{"round":40,"card":"5D","target":false,"public_mean":41.666666666666664,"public_sd":4.632995409521411,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",40.89,20],["market_maker_1","sell",42.75,20],["informed_1","buy",40.53,10],["informed_1","sell",42.4,10],["student","buy",40.66,10],["student","sell",42.67,10]],"price":42.098,"volume":10,"buy_initiated":8,"sell_initiated":2,"agents":{"noise_1":{"kind":"noise","active":true,"mean":41.666666666666664,"sd":4.632995409521411,"packet":[],"quotes":[],"market":[["buy",5,43.16]],"fills":[["buy",5,42.4,2]],"messages":[],"cash":53.47,"inventory":-5,"best_bid":40.89,"best_ask":42.4},"momentum_1":{"kind":"momentum","active":true,"mean":41.666666666666664,"sd":4.632995409521411,"packet":[],"quotes":[],"market":[["sell",2,40.17]],"fills":[["sell",2,40.89,2]],"messages":[],"cash":190.4,"inventory":-12,"best_bid":40.89,"best_ask":42.4},"reversal_1":{"kind":"reversal","active":true,"mean":41.666666666666664,"sd":4.632995409521411,"packet":[],"quotes":[],"market":[["buy",3,43.16]],"fills":[["buy",3,42.4,2]],"messages":[],"cash":-881.61,"inventory":24,"best_bid":40.89,"best_ask":42.4},"market_maker_1":{"kind":"market_maker","active":true,"mean":41.666666666666664,"sd":4.632995409521411,"packet":[],"quotes":[["buy",40.89,20],["sell",42.75,20]],"market":[],"fills":[["buy",2,40.89,2]],"messages":[],"cash":428.49,"inventory":-8,"best_bid":40.66,"best_ask":42.4},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[[41,"KD"],[42,"7S"]],"quotes":[["buy",40.53,10],["sell",42.4,10]],"market":[],"fills":[["sell",8,42.4,2]],"messages":[],"cash":60.54,"inventory":1,"best_bid":40.89,"best_ask":42.67},"student":{"kind":"student","active":true,"mean":41.666666666666664,"sd":4.632995409521411,"packet":[],"quotes":[["buy",40.66,10],["sell",42.67,10]],"market":[],"fills":[],"messages":[],"cash":148.71,"inventory":0,"best_bid":40.89,"best_ask":42.4}}},{"round":41,"card":"KD","target":false,"public_mean":40.90909090909091,"public_sd":4.4813663795877225,"cap":1.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",40.13,20],["market_maker_1","sell",41.93,20],["informed_1","buy",41.31,10],["informed_1","sell",43.11,10],["student","buy",39.9,10],["student","sell",41.91,10]],"price":41.4433,"volume":9,"buy_initiated":2,"sell_initiated":7,"agents":{"noise_1":{"kind":"noise","active":true,"mean":40.90909090909091,"sd":4.4813663795877225,"packet":[],"quotes":[],"market":[["sell",4,39.41]],"fills":[["sell",4,41.31,2]],"messages":[],"cash":218.71,"inventory":-9,"best_bid":41.31,"best_ask":41.91},"momentum_1":{"kind":"momentum","active":true,"mean":40.90909090909091,"sd":4.4813663795877225,"packet":[],"quotes":[],"market":[["buy",2,42.4]],"fills":[["buy",2,41.91,2]],"messages":[],"cash":106.58,"inventory":-10,"best_bid":41.31,"best_ask":41.91},"reversal_1":{"kind":"reversal","active":true,"mean":40.90909090909091,"sd":4.4813663795877225,"packet":[],"quotes":[],"market":[["sell",3,39.41]],"fills":[["sell",3,41.31,2]],"messages":[],"cash":-757.68,"inventory":21,"best_bid":41.31,"best_ask":41.91},"market_maker_1":{"kind":"market_maker","active":true,"mean":40.90909090909091,"sd":4.4813663795877225,"packet":[],"quotes":[["buy",40.13,20],["sell",41.93,20]],"market":[],"fills":[],"messages":[],"cash":428.49,"inventory":-8,"best_bid":41.31,"best_ask":41.91},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[[42,"7S"]],"quotes":[["buy",41.31,10],["sell",43.11,10]],"market":[],"fills":[["buy",7,41.31,2]],"messages":[],"cash":-228.63,"inventory":8,"best_bid":40.13,"best_ask":41.91},"student":{"kind":"student","active":true,"mean":40.90909090909091,"sd":4.4813663795877225,"packet":[],"quotes":[["buy",39.9,10],["sell",41.91,10]],"market":[],"fills":[["sell",2,41.91,2]],"messages":[],"cash":232.53,"inventory":-2,"best_bid":41.31,"best_ask":41.93}}},{"round":42,"card":"7S","target":true,"public_mean":42.3,"public_sd":3.4655446902326914,"cap":1.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",41.69,20],["market_maker_1","sell",43.09,20],["informed_1","buy",41.05,10],["informed_1","sell",42.44,10],["student","buy",41.42,10],["student","sell",43.43,10]],"price":41.9712,"volume":8,"buy_initiated":3,"sell_initiated":5,"agents":{"noise_1":{"kind":"noise","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[],"quotes":[],"market":[["sell",3,41.3]],"fills":[["sell",3,41.69,2]],"messages":[],"cash":343.78,"inventory":-12,"best_bid":41.69,"best_ask":42.44},"momentum_1":{"kind":"momentum","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[],"quotes":[],"market":[["sell",2,41.3]],"fills":[["sell",2,41.69,2]],"messages":[],"cash":189.96,"inventory":-12,"best_bid":41.69,"best_ask":42.44},"reversal_1":{"kind":"reversal","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[],"quotes":[],"market":[["buy",3,43.3]],"fills":[["buy",3,42.44,2]],"messages":[],"cash":-885.0,"inventory":24,"best_bid":41.69,"best_ask":42.44},"market_maker_1":{"kind":"market_maker","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[],"quotes":[["buy",41.69,20],["sell",43.09,20]],"market":[],"fills":[["buy",5,41.69,2]],"messages":[],"cash":220.04,"inventory":-3,"best_bid":41.42,"best_ask":42.44},"informed_1":{"kind":"informed","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[],"quotes":[["buy",41.05,10],["sell",42.44,10]],"market":[],"fills":[["sell",3,42.44,2]],"messages":[],"cash":-101.31,"inventory":5,"best_bid":41.69,"best_ask":43.09},"student":{"kind":"student","active":true,"mean":42.3,"sd":3.4655446902326914,"packet":[],"quotes":[["buy",41.42,10],["sell",43.43,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":41.69,"best_ask":42.44}}},{"round":43,"card":"AH","target":false,"public_mean":42.77777777777778,"public_sd":3.3259176771323924,"cap":1.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",42.14,20],["market_maker_1","sell",43.48,20],["informed_1","buy",41.78,10],["informed_1","sell",43.12,10],["student","buy",41.88,10],["student","sell",43.89,10]],"price":42.7525,"volume":8,"buy_initiated":5,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":true,"mean":42.77777777777778,"sd":3.3259176771323924,"packet":[],"quotes":[],"market":[["buy",3,43.77]],"fills":[["buy",3,43.12,2]],"messages":[],"cash":214.42,"inventory":-9,"best_bid":42.14,"best_ask":43.12},"momentum_1":{"kind":"momentum","active":true,"mean":42.77777777777778,"sd":3.3259176771323924,"packet":[],"quotes":[],"market":[["buy",2,43.77]],"fills":[["buy",2,43.12,2]],"messages":[],"cash":103.72,"inventory":-10,"best_bid":42.14,"best_ask":43.12},"reversal_1":{"kind":"reversal","active":true,"mean":42.77777777777778,"sd":3.3259176771323924,"packet":[],"quotes":[],"market":[["sell",3,41.78]],"fills":[["sell",3,42.14,2]],"messages":[],"cash":-758.58,"inventory":21,"best_bid":42.14,"best_ask":43.12},"market_maker_1":{"kind":"market_maker","active":true,"mean":42.77777777777778,"sd":3.3259176771323924,"packet":[],"quotes":[["buy",42.14,20],["sell",43.48,20]],"market":[],"fills":[["buy",3,42.14,2]],"messages":[],"cash":93.62,"inventory":0,"best_bid":41.88,"best_ask":43.12},"informed_1":{"kind":"informed","active":true,"mean":42.77777777777778,"sd":3.3259176771323924,"packet":[],"quotes":[["buy",41.78,10],["sell",43.12,10]],"market":[],"fills":[["sell",5,43.12,2]],"messages":[],"cash":114.29,"inventory":0,"best_bid":42.14,"best_ask":43.48},"student":{"kind":"student","active":true,"mean":42.77777777777778,"sd":3.3259176771323924,"packet":[],"quotes":[["buy",41.88,10],["sell",43.89,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":42.14,"best_ask":43.12}}},{"round":44,"card":"8H","target":false,"public_mean":42.5,"public_sd":3.427827300200522,"cap":1.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",41.81,20],["market_maker_1","sell",43.19,20],["informed_1","buy",41.81,10],["informed_1","sell",43.19,10],["student","buy",41.61,10],["student","sell",43.62,10]],"price":42.0609,"volume":11,"buy_initiated":2,"sell_initiated":9,"agents":{"noise_1":{"kind":"noise","active":true,"mean":42.5,"sd":3.427827300200522,"packet":[],"quotes":[],"market":[["sell",6,41.5]],"fills":[["sell",6,41.81,2]],"messages":[],"cash":465.28,"inventory":-15,"best_bid":41.81,"best_ask":43.19},"momentum_1":{"kind":"momentum","active":true,"mean":42.5,"sd":3.427827300200522,"packet":[],"quotes":[],"market":[["buy",2,43.5]],"fills":[["buy",2,43.19,2]],"messages":[],"cash":17.34,"inventory":-8,"best_bid":41.81,"best_ask":43.19},"reversal_1":{"kind":"reversal","active":true,"mean":42.5,"sd":3.427827300200522,"packet":[],"quotes":[],"market":[["sell",3,41.5]],"fills":[["sell",3,41.81,2]],"messages":[],"cash":-633.15,"inventory":18,"best_bid":41.81,"best_ask":43.19},"market_maker_1":{"kind":"market_maker","active":true,"mean":42.5,"sd":3.427827300200522,"packet":[],"quotes":[["buy",41.81,20],["sell",43.19,20]],"market":[],"fills":[["sell",2,43.19,2],["buy",6,41.81,2]],"messages":[],"cash":-70.86,"inventory":4,"best_bid":41.81,"best_ask":43.19},"informed_1":{"kind":"informed","active":true,"mean":42.5,"sd":3.427827300200522,"packet":[],"quotes":[["buy",41.81,10],["sell",43.19,10]],"market":[],"fills":[["buy",3,41.81,2]],"messages":[],"cash":-11.14,"inventory":3,"best_bid":41.81,"best_ask":43.19},"student":{"kind":"student","active":true,"mean":42.5,"sd":3.427827300200522,"packet":[],"quotes":[["buy",41.61,10],["sell",43.62,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":41.81,"best_ask":43.19}}},{"round":45,"card":"7D","target":false,"public_mean":42.285714285714285,"public_sd":3.614031611621005,"cap":1.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",41.51,20],["market_maker_1","sell",42.97,20],["informed_1","buy",41.34,10],["informed_1","sell",42.8,10],["student","buy",41.41,10],["student","sell",43.42,10]],"price":42.026,"volume":5,"buy_initiated":2,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":false,"mean":42.285714285714285,"sd":3.614031611621005,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":465.28,"inventory":-15,"best_bid":41.51,"best_ask":42.8},"momentum_1":{"kind":"momentum","active":true,"mean":42.285714285714285,"sd":3.614031611621005,"packet":[],"quotes":[],"market":[["buy",2,43.28]],"fills":[["buy",2,42.8,2]],"messages":[],"cash":-68.26,"inventory":-6,"best_bid":41.51,"best_ask":42.8},"reversal_1":{"kind":"reversal","active":true,"mean":42.285714285714285,"sd":3.614031611621005,"packet":[],"quotes":[],"market":[["sell",3,41.29]],"fills":[["sell",3,41.51,2]],"messages":[],"cash":-508.62,"inventory":15,"best_bid":41.51,"best_ask":42.8},"market_maker_1":{"kind":"market_maker","active":true,"mean":42.285714285714285,"sd":3.614031611621005,"packet":[],"quotes":[["buy",41.51,20],["sell",42.97,20]],"market":[],"fills":[["buy",3,41.51,2]],"messages":[],"cash":-195.39,"inventory":7,"best_bid":41.41,"best_ask":42.8},"informed_1":{"kind":"informed","active":true,"mean":42.285714285714285,"sd":3.614031611621005,"packet":[],"quotes":[["buy",41.34,10],["sell",42.8,10]],"market":[],"fills":[["sell",2,42.8,2]],"messages":[],"cash":74.46,"inventory":1,"best_bid":41.51,"best_ask":42.97},"student":{"kind":"student","active":true,"mean":42.285714285714285,"sd":3.614031611621005,"packet":[],"quotes":[["buy",41.41,10],["sell",43.42,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":41.51,"best_ask":42.8}}},{"round":46,"card":"3C","target":false,"public_mean":42.666666666666664,"public_sd":3.7712361663282534,"cap":1.0,"phase1":{"volume":10,"price":43.755,"range":[43.34,44.17]},"resting":[["market_maker_1","buy",41.82,20],["market_maker_1","sell",43.34,10],["informed_1","sell",45.68,10],["student","buy",41.8,10],["student","sell",43.81,10]],"price":42.895,"volume":18,"buy_initiated":0,"sell_initiated":8,"agents":{"noise_1":{"kind":"noise","active":true,"mean":42.666666666666664,"sd":3.7712361663282534,"packet":[],"quotes":[],"market":[["sell",6,41.67]],"fills":[["sell",6,41.82,2]],"messages":[],"cash":716.2,"inventory":-21,"best_bid":41.82,"best_ask":43.34},"momentum_1":{"kind":"momentum","active":true,"mean":42.666666666666664,"sd":3.7712361663282534,"packet":[],"quotes":[],"market":[["sell",2,41.67]],"fills":[["sell",2,41.82,2]],"messages":[],"cash":15.38,"inventory":-8,"best_bid":41.82,"best_ask":43.34},"reversal_1":{"kind":"reversal","active":false,"mean":42.666666666666664,"sd":3.7712361663282534,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-508.62,"inventory":15,"best_bid":41.82,"best_ask":43.34},"market_maker_1":{"kind":"market_maker","active":true,"mean":42.666666666666664,"sd":3.7712361663282534,"packet":[],"quotes":[["buy",41.82,20],["sell",43.34,20]],"market":[],"fills":[["sell",10,43.755,1],["buy",8,41.82,2]],"messages":[],"cash":-92.4,"inventory":5,"best_bid":41.8,"best_ask":43.81},"informed_1":{"kind":"informed","active":true,"mean":45.0,"sd":0.0,"packet":[[47,"3D"],[48,"KS"],[49,"2S"],[50,"QS"],[51,"AS"],[52,"8C"]],"quotes":[["buy",44.17,10],["sell",45.68,10]],"market":[],"fills":[["buy",10,43.755,1]],"messages":[],"cash":-363.09,"inventory":11,"best_bid":41.82,"best_ask":43.34},"student":{"kind":"student","active":true,"mean":42.666666666666664,"sd":3.7712361663282534,"packet":[],"quotes":[["buy",41.8,10],["sell",43.81,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":41.82,"best_ask":43.34}}},{"round":47,"card":"3D","target":false,"public_mean":43.2,"public_sd":3.919183588453085,"cap":1.0,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",42.35,20],["market_maker_1","sell",43.92,20],["informed_1","buy",43.35,10],["informed_1","sell",44.93,10],["student","buy",42.35,10],["student","sell",44.36,10]],"price":43.635,"volume":6,"buy_initiated":3,"sell_initiated":3,"agents":{"noise_1":{"kind":"noise","active":true,"mean":43.2,"sd":3.919183588453085,"packet":[],"quotes":[],"market":[["sell",3,42.2]],"fills":[["sell",3,43.35,2]],"messages":[],"cash":846.25,"inventory":-24,"best_bid":43.35,"best_ask":43.92},"momentum_1":{"kind":"momentum","active":false,"mean":43.2,"sd":3.919183588453085,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":15.38,"inventory":-8,"best_bid":43.35,"best_ask":43.92},"reversal_1":{"kind":"reversal","active":true,"mean":43.2,"sd":3.919183588453085,"packet":[],"quotes":[],"market":[["buy",3,44.2]],"fills":[["buy",3,43.92,2]],"messages":[],"cash":-640.38,"inventory":18,"best_bid":43.35,"best_ask":43.92},"market_maker_1":{"kind":"market_maker","active":true,"mean":43.2,"sd":3.919183588453085,"packet":[],"quotes":[["buy",42.35,20],["sell",43.92,20]],"market":[],"fills":[["sell",3,43.92,2]],"messages":[],"cash":39.36,"inventory":2,"best_bid":43.35,"best_ask":44.36},"informed_1":{"kind":"informed","active":true,"mean":45.0,"sd":0.0,"packet":[[48,"KS"],[49,"2S"],[50,"QS"],[51,"AS"],[52,"8C"]],"quotes":[["buy",43.35,10],["sell",44.93,10]],"market":[],"fills":[["buy",3,43.35,2]],"messages":[],"cash":-493.14,"inventory":14,"best_bid":42.35,"best_ask":43.92},"student":{"kind":"student","active":true,"mean":43.2,"sd":3.919183588453085,"packet":[],"quotes":[["buy",42.35,10],["sell",44.36,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":43.35,"best_ask":43.92}}},{"round":48,"card":"KS","target":false,"public_mean":42.25,"public_sd":3.832427429188973,"cap":1.0,"phase1":{"volume":10,"price":43.08,"range":[43.0,43.16]},"resting":[["market_maker_1","buy",41.45,20],["market_maker_1","sell",43.0,10],["informed_1","sell",44.7,10],["student","buy",41.39,10],["student","sell",43.4,10]],"price":42.4688,"volume":16,"buy_initiated":0,"sell_initiated":6,"agents":{"noise_1":{"kind":"noise","active":true,"mean":42.25,"sd":3.832427429188973,"packet":[],"quotes":[],"market":[["sell",3,41.25]],"fills":[["sell",3,41.45,2]],"messages":[],"cash":970.6,"inventory":-27,"best_bid":41.45,"best_ask":43.0},"momentum_1":{"kind":"momentum","active":false,"mean":42.25,"sd":3.832427429188973,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":15.38,"inventory":-8,"best_bid":41.45,"best_ask":43.0},"reversal_1":{"kind":"reversal","active":true,"mean":42.25,"sd":3.832427429188973,"packet":[],"quotes":[],"market":[["sell",3,41.25]],"fills":[["sell",3,41.45,2]],"messages":[],"cash":-516.03,"inventory":15,"best_bid":41.45,"best_ask":43.0},"market_maker_1":{"kind":"market_maker","active":true,"mean":42.25,"sd":3.832427429188973,"packet":[],"quotes":[["buy",41.45,20],["sell",43.0,20]],"market":[],"fills":[["sell",10,43.08,1],["buy",6,41.45,2]],"messages":[],"cash":221.46,"inventory":-2,"best_bid":41.39,"best_ask":43.4},"informed_1":{"kind":"informed","active":true,"mean":45.0,"sd":0.0,"packet":[[49,"2S"],[50,"QS"],[51,"AS"],[52,"8C"]],"quotes":[["buy",43.16,10],["sell",44.7,10]],"market":[],"fills":[["buy",10,43.08,1]],"messages":[],"cash":-923.94,"inventory":24,"best_bid":41.45,"best_ask":43.0},"student":{"kind":"student","active":true,"mean":42.25,"sd":3.832427429188973,"packet":[],"quotes":[["buy",41.39,10],["sell",43.4,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":41.45,"best_ask":43.0}}},{"round":49,"card":"2S","target":false,"public_mean":43.333333333333336,"public_sd":3.8586123009300755,"cap":0.5,"phase1":{"volume":0,"price":null,"range":null},"resting":[["market_maker_1","buy",42.58,20],["market_maker_1","sell",44.14,20],["informed_1","buy",42.37,10],["informed_1","sell",43.92,10],["student","buy",42.48,10],["student","sell",44.49,10]],"price":null,"volume":0,"buy_initiated":0,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":43.333333333333336,"sd":3.8586123009300755,"packet":[],"quotes":[],"market":[["sell",1,42.84]],"fills":[],"messages":[],"cash":970.6,"inventory":-27,"best_bid":42.58,"best_ask":43.92},"momentum_1":{"kind":"momentum","active":true,"mean":43.333333333333336,"sd":3.8586123009300755,"packet":[],"quotes":[],"market":[["buy",2,43.83]],"fills":[],"messages":[],"cash":15.38,"inventory":-8,"best_bid":42.58,"best_ask":43.92},"reversal_1":{"kind":"reversal","active":true,"mean":43.333333333333336,"sd":3.8586123009300755,"packet":[],"quotes":[],"market":[["sell",3,42.84]],"fills":[],"messages":[],"cash":-516.03,"inventory":15,"best_bid":42.58,"best_ask":43.92},"market_maker_1":{"kind":"market_maker","active":true,"mean":43.333333333333336,"sd":3.8586123009300755,"packet":[],"quotes":[["buy",42.58,20],["sell",44.14,20]],"market":[],"fills":[],"messages":[],"cash":221.46,"inventory":-2,"best_bid":42.48,"best_ask":43.92},"informed_1":{"kind":"informed","active":true,"mean":45.0,"sd":0.0,"packet":[[50,"QS"],[51,"AS"],[52,"8C"]],"quotes":[["buy",42.37,10],["sell",43.92,10]],"market":[],"fills":[],"messages":[],"cash":-923.94,"inventory":24,"best_bid":42.58,"best_ask":44.14},"student":{"kind":"student","active":true,"mean":43.333333333333336,"sd":3.8586123009300755,"packet":[],"quotes":[["buy",42.48,10],["sell",44.49,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":42.58,"best_ask":43.92}}},{"round":50,"card":"QS","target":false,"public_mean":41.5,"public_sd":3.5,"cap":0.5,"phase1":{"volume":10,"price":42.425,"range":[42.23,42.62]},"resting":[["market_maker_1","buy",40.82,20],["market_maker_1","sell",42.23,10],["informed_1","sell",44.02,10],["student","buy",40.62,10],["student","sell",42.63,10]],"price":42.425,"volume":10,"buy_initiated":0,"sell_initiated":0,"agents":{"noise_1":{"kind":"noise","active":true,"mean":41.5,"sd":3.5,"packet":[],"quotes":[],"market":[["sell",3,41.0]],"fills":[],"messages":[],"cash":970.6,"inventory":-27,"best_bid":40.82,"best_ask":42.23},"momentum_1":{"kind":"momentum","active":true,"mean":41.5,"sd":3.5,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":15.38,"inventory":-8,"best_bid":40.82,"best_ask":42.23},"reversal_1":{"kind":"reversal","active":true,"mean":41.5,"sd":3.5,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":-516.03,"inventory":15,"best_bid":40.82,"best_ask":42.23},"market_maker_1":{"kind":"market_maker","active":true,"mean":41.5,"sd":3.5,"packet":[],"quotes":[["buy",40.82,20],["sell",42.23,20]],"market":[],"fills":[["sell",10,42.425,1]],"messages":[],"cash":645.71,"inventory":-12,"best_bid":40.62,"best_ask":42.63},"informed_1":{"kind":"informed","active":true,"mean":45.0,"sd":0.0,"packet":[[51,"AS"],[52,"8C"]],"quotes":[["buy",42.62,10],["sell",44.02,10]],"market":[],"fills":[["buy",10,42.425,1]],"messages":[],"cash":-1348.19,"inventory":34,"best_bid":40.82,"best_ask":42.23},"student":{"kind":"student","active":true,"mean":41.5,"sd":3.5,"packet":[],"quotes":[["buy",40.62,10],["sell",42.63,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":40.82,"best_ask":42.23}}},{"round":51,"card":"AS","target":false,"public_mean":45.0,"public_sd":0.0,"cap":0.5,"phase1":{"volume":10,"price":44.6,"range":[44.4,44.8]},"resting":[["market_maker_1","buy",44.8,10],["market_maker_1","sell",45.3,20],["informed_1","buy",43.9,10],["student","buy",44.0,10],["student","sell",46.0,10]],"price":44.8455,"volume":22,"buy_initiated":6,"sell_initiated":6,"agents":{"noise_1":{"kind":"noise","active":true,"mean":45.0,"sd":0.0,"packet":[],"quotes":[],"market":[["sell",6,44.5]],"fills":[["sell",6,44.8,2]],"messages":[],"cash":1239.4,"inventory":-33,"best_bid":44.8,"best_ask":45.3},"momentum_1":{"kind":"momentum","active":true,"mean":45.0,"sd":0.0,"packet":[],"quotes":[],"market":[],"fills":[],"messages":[],"cash":15.38,"inventory":-8,"best_bid":44.8,"best_ask":45.3},"reversal_1":{"kind":"reversal","active":true,"mean":45.0,"sd":0.0,"packet":[],"quotes":[],"market":[["buy",6,45.5]],"fills":[["buy",6,45.3,2]],"messages":[],"cash":-787.83,"inventory":21,"best_bid":44.8,"best_ask":45.3},"market_maker_1":{"kind":"market_maker","active":true,"mean":45.0,"sd":0.0,"packet":[],"quotes":[["buy",44.8,20],["sell",45.3,20]],"market":[],"fills":[["buy",10,44.6,1],["sell",6,45.3,2],["buy",6,44.8,2]],"messages":[],"cash":202.71,"inventory":-2,"best_bid":44.0,"best_ask":46.0},"informed_1":{"kind":"informed","active":true,"mean":45.0,"sd":0.0,"packet":[[52,"8C"]],"quotes":[["buy",43.9,10],["sell",44.4,10]],"market":[],"fills":[["sell",10,44.6,1]],"messages":[],"cash":-902.19,"inventory":24,"best_bid":44.8,"best_ask":45.3},"student":{"kind":"student","active":true,"mean":45.0,"sd":0.0,"packet":[],"quotes":[["buy",44.0,10],["sell",46.0,10]],"market":[],"fills":[],"messages":[],"cash":232.53,"inventory":-2,"best_bid":44.8,"best_ask":45.3}}}],"final":{"noise_1":{"kind":"noise","cash":1239.4,"inventory":-33,"pnl":-245.6},"momentum_1":{"kind":"momentum","cash":15.38,"inventory":-8,"pnl":-344.62},"reversal_1":{"kind":"reversal","cash":-787.83,"inventory":21,"pnl":157.17},"market_maker_1":{"kind":"market_maker","cash":202.71,"inventory":-2,"pnl":112.71},"informed_1":{"kind":"informed","cash":-902.19,"inventory":24,"pnl":177.81},"student":{"kind":"student","cash":232.53,"inventory":-2,"pnl":142.53}},"start":10}</script><script>/* Trading Lab replay viewer. mountReplay(element, data) draws one game. */
+(function () {
+  const $ = (s, el = document) => el.querySelector(s);
+  const money = x => x == null ? '—' : (x < 0 ? '−$' : '$') + Math.abs(x).toFixed(2);
+  const axisMoney = v => (v < 0 ? '−$' : '$') + Math.abs(v);
+  const signed = x => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const KIND = { noise: 'Noise', momentum: 'Momentum', reversal: 'Reversal', market_maker: 'Market maker', informed: 'Informed', student: 'Your bot' };
+  const COLOR = { noise: '#9A958C', momentum: '#7F5A3A', reversal: '#5B8A72', market_maker: '#1A1A1A', informed: '#3D6E9E', student: '#E77500' };
+  const kindOf = id => id === 'student' ? 'student' : id.replace(/_\d+$/, '');
+  let MANY = {};
+  const name = (id, label) => {
+    if (id === 'student') return label || 'Your bot';
+    const kind = kindOf(id);
+    return KIND[kind] + (MANY[kind] ? ' ' + id.match(/\d+$/)[0] : '');
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const cardText = c => c.slice(0, -1) + { C: '♣', D: '♦', H: '♥', S: '♠' }[c.slice(-1)];
+
+  function svg(tag, attrs, parent) {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  /* A small line chart over rounds 1..51. series: [{values, cls, kind:'line'|'dots'|'step'|'bars', label}] */
+  function chart(host, series, opts) {
+    host.innerHTML = '';
+    const VH = opts.volume ? 56 : 0, VG = opts.volume ? 18 : 0;     // optional volume panel under the plot
+    const W = opts.width || 640, H = (opts.height || 170) + VH + VG, L = 46, Rt = 10, T = 10, B = 22, P = H - B - VH - VG;
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'rp-chart', role: 'img', 'aria-label': opts.title }, host);
+    const all = series.flatMap(x => x.values.filter(v => v != null && isFinite(v)));
+    if (opts.zero) all.push(0);
+    let lo = Math.min(...all), hi = Math.max(...all);
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    const n = opts.rounds;
+    const x = i => L + (W - L - Rt) * (i - 0.5) / n;
+    const y = v => T + (P - T) * (hi - v) / (hi - lo);
+    const ticks = niceTicks(lo, hi, 4);
+    for (const v of ticks) {
+      svg('line', { x1: L, x2: W - Rt, y1: y(v), y2: y(v), class: 'rp-grid' }, s);
+      svg('text', { x: L - 6, y: y(v) + 4, class: 'rp-axis', 'text-anchor': 'end' }, s).textContent = opts.fmt ? opts.fmt(v) : v;
+    }
+    for (const band of opts.bands || [])        // shaded rounds, e.g. while a trader holds a packet
+      band.on.forEach((on, i) => { if (on) svg('rect', { x: x(i + 0.5), width: x(i + 1.5) - x(i + 0.5), y: T, height: H - B - T, class: band.cls }, s); });
+    for (const t of opts.targets || []) if (t <= n) svg('line', { x1: x(t), x2: x(t), y1: T, y2: H - B, class: 'rp-target' }, s);
+    if (opts.volume) {
+      const parts = opts.volume, top = P + VG, base = H - B;
+      const vmax = Math.max(1, ...parts[0].values.map((_, i) => parts.reduce((a, p) => a + p.values[i], 0)));
+      const vy = v => base - (base - top) * v / vmax, bw = Math.max(3, (W - L - Rt) / n - 3);
+      svg('line', { x1: L, x2: W - Rt, y1: base, y2: base, class: 'rp-zero' }, s);
+      svg('text', { x: L - 6, y: top + 9, class: 'rp-axis', 'text-anchor': 'end' }, s).textContent = vmax;
+      svg('text', { x: L - 6, y: base, class: 'rp-axis-name', 'text-anchor': 'end' }, s).textContent = 'volume';
+      parts[0].values.forEach((_, i) => {
+        let acc = 0;
+        for (const p of parts) {
+          const v = p.values[i];
+          if (v) svg('rect', { x: x(i + 1) - bw / 2, width: bw, y: vy(acc + v), height: vy(acc) - vy(acc + v), class: p.cls }, s);
+          acc += v;
+        }
+      });
+    }
+    for (const r of [1, 10, 20, 30, 40, 51]) svg('text', { x: x(r), y: H - 6, class: 'rp-axis', 'text-anchor': 'middle' }, s).textContent = r;
+    if (opts.zero && lo < 0 && hi > 0) svg('line', { x1: L, x2: W - Rt, y1: y(0), y2: y(0), class: 'rp-zero' }, s);
+    for (const ser of series) {
+      const v = ser.values;
+      if (ser.kind === 'bars') {
+        v.forEach((val, i) => { if (val) svg('rect', { x: x(i + 1) - 4, width: 8, y: Math.min(y(0), y(val)), height: Math.abs(y(0) - y(val)), class: ser.cls }, s); });
+      } else if (ser.kind === 'dots') {
+        v.forEach((val, i) => { if (val != null) svg('circle', { cx: x(i + 1), cy: y(val), r: 3, class: ser.cls }, s); });
+      } else {
+        let d = '', open = false;
+        v.forEach((val, i) => {
+          if (val == null) { open = false; return; }
+          if (ser.kind === 'step') { d += (open ? `L${x(i + 0.5)},${y(val)}` : `M${x(i + 0.5)},${y(val)}`) + `L${x(i + 1.5)},${y(val)}`; }
+          else d += (open ? 'L' : 'M') + x(i + 1) + ',' + y(val);
+          open = true;
+        });
+        const path = svg('path', { d, class: ser.cls }, s);
+        if (ser.color) path.style.stroke = ser.color;
+        if (ser.width) path.style.strokeWidth = ser.width;
+        if (ser.key) path.dataset.key = ser.key;
+      }
+    }
+    const cursor = svg('line', { y1: T, y2: H - B, class: 'rp-cursor' }, s);
+    const hit = svg('rect', { x: L, y: T, width: W - L - Rt, height: H - T - B, fill: 'transparent' }, s);   // covers the volume panel too
+    const at = e => {
+      const box = s.getBoundingClientRect();
+      const px = (e.clientX - box.left) * W / box.width, py = (e.clientY - box.top) * H / box.height;
+      return { r: Math.max(1, Math.min(n, Math.round((px - L) / (W - L - Rt) * n + 0.5))),
+               v: py <= P ? hi - (py - T) / (P - T) * (hi - lo) : null, box };
+    };
+    hit.addEventListener('click', e => opts.onPick(at(e).r));
+    if (opts.hover) {
+      host.style.position = 'relative';
+      const tip = document.createElement('div');
+      tip.className = 'rp-tip';
+      host.appendChild(tip);
+      hit.addEventListener('mousemove', e => {
+        const { r, v, box } = at(e), html = opts.hover(r, v);
+        if (!html) { tip.style.display = 'none'; return; }
+        tip.innerHTML = html;
+        tip.style.display = 'block';
+        const hostBox = host.getBoundingClientRect(), left = e.clientX - hostBox.left, top = e.clientY - hostBox.top;
+        tip.style.left = (left > hostBox.width * 0.6 ? left - tip.offsetWidth - 14 : left + 14) + 'px';
+        tip.style.top = Math.max(0, top - tip.offsetHeight - 10) + 'px';
+      });
+      hit.addEventListener('mouseleave', () => { tip.style.display = 'none'; if (opts.onLeave) opts.onLeave(); });
+    }
+    return r => { cursor.setAttribute('x1', x(r)); cursor.setAttribute('x2', x(r)); };
+  }
+
+  function niceTicks(lo, hi, count) {
+    const step0 = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+    const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(+v.toFixed(6));
+    return out;
+  }
+
+  function legend(items) {
+    return '<div class="rp-legend">' + items.map(([cls, label]) => `<span><i class="${cls}"></i>${label}</span>`).join('') + '</div>';
+  }
+
+  function orderText(a) {
+    if (!a.active) return '<span class="rp-muted">inactive this round</span>';
+    const parts = a.quotes.map(([side, p, q]) => `${side === 'buy' ? 'bid' : 'ask'} ${q} @ ${money(p)}`)
+      .concat(a.market.map(([side, q, b]) => `market ${side} ${q}` + (b != null ? ` (worst ${money(b)})` : '')));
+    return parts.length ? parts.join(', ') : '<span class="rp-muted">no order</span>';
+  }
+
+  function fillText(fills, phase) {
+    const f = fills.filter(x => x[3] === phase);
+    if (!f.length) return '';
+    return f.map(([side, q, p]) => `${side === 'buy' ? 'bought' : 'sold'} ${q} @ ${money(p)}`).join(', ');
+  }
+
+  window.mountReplay = function (root, data) {
+    const R = data.rounds, n = R.length, me = 'student';
+    const hidden = data.hidden;
+    const ids = Object.keys(R[0].agents).sort((a, b) => (a === me) - (b === me) || a.localeCompare(b));
+    MANY = {};
+    ids.forEach(id => { const k = kindOf(id); MANY[k] = (MANY[k] || 0) + 1; });
+    Object.keys(MANY).forEach(k => { MANY[k] = MANY[k] > 1; });
+    const traderLegend = '<div class="rp-legend rp-toggle">' + ids.map(id =>
+      `<button type="button" data-key="${id}" aria-pressed="true"><i style="background:${COLOR[kindOf(id)]}"></i>${esc(name(id, data.bot))}</button>`).join('') + '</div>';
+    root.classList.add('rp');
+    root.innerHTML = `
+      <div class="rp-head">
+        <div><h2>${esc(data.bot)} · ${esc(data.market)} market · seed ${data.seed}</h2>
+        <p>Payoff ${money(data.payoff)} · your final P&amp;L <b>${money(data.final[me].pnl)}</b>
+        (cash ${money(data.final[me].cash)}, inventory ${data.final[me].inventory})</p>
+        ${hidden ? '<p class="rp-note">Evaluation market: only what your bot could see is shown.</p>' : ''}</div>
+      </div>
+      <figure class="rp-stack">
+        <figcaption>${legend([['k-mean', 'public card value'], ['k-bid', 'others’ best bid (what your bot sees)'], ['k-ask', 'others’ best ask'], ['k-vwap', 'traded price'], ['k-crossv', 'volume: crossed in phase 1'], ['k-buyv', 'buy-initiated'], ['k-sellv', 'sell-initiated']].concat(hidden ? [] : [['k-band-inf', 'informed trader knows a target card']]).concat([['k-band-me', (hidden ? 'you hold' : esc(data.bot) + ' holds') + ' a packet']]))}
+          ${traderLegend}<span class="rp-muted rp-sub">The three charts share one round axis. Marked P&amp;L = cash + inventory × public card value. Hover for details; click a chart to jump to that round${hidden ? '' : ', and a trader’s name to hide or show it'}.</span></figcaption>
+        <div class="rp-panel"><div class="rp-axis-title">Prices and volume</div><div class="c-price"></div></div>
+        <div class="rp-panel"><div class="rp-axis-title">${hidden ? 'Your' : 'Each trader’s'} marked P&amp;L ($)</div><div class="c-pnl"></div></div>
+        <div class="rp-panel"><div class="rp-axis-title">${hidden ? 'Your' : 'Each trader’s'} inventory (units)</div><div class="c-inv"></div></div>
+      </figure>
+      <div class="rp-controls">
+        <button class="rp-prev" aria-label="Previous round">◀</button>
+        <input class="rp-slider" type="range" min="1" max="${n}" value="1" aria-label="Round">
+        <button class="rp-next" aria-label="Next round">▶</button>
+        <span class="rp-label"></span>
+      </div>
+      <div class="rp-round"></div>`;
+    const pick = r => show(r);
+    const SIZE = { width: 900, height: 236 };     // every panel: same width, same height, same left margin
+    const informed = ids.filter(id => kindOf(id) === 'informed');
+    const isTarget = new Set(data.targets);
+    const bands = [{ cls: 'rp-band-me', on: R.map(r => r.agents[me].packet.length > 0) }];
+    if (informed.length) bands.unshift({ cls: 'rp-band-inf', on: R.map(r => informed.some(id => r.agents[id].packet.some(([pos]) => isTarget.has(pos)))) });
+    const packetText = (a, r) => `packet ${a.packet.map(([p, c]) => cardText(c) + ' at ' + p).join(', ')}: value ${money(a.mean)} vs public ${money(r.public_mean)}`;
+    const packetLine = (a, r, who = '') => a.packet.length ? `<br><span class="rp-tip-pk">${who}${packetText(a, r)}</span>` : '';
+    let hot = null;
+    const setHot = key => {
+      if (key === hot) return;
+      root.querySelectorAll('path.rp-hot').forEach(p => p.classList.remove('rp-hot'));
+      if (key) root.querySelectorAll(`path[data-key="${key}"]`).forEach(p => p.classList.add('rp-hot'));
+      hot = key;
+    };
+    const pnlOf = (id, r) => r.agents[id].cash + r.agents[id].inventory * r.public_mean;
+    const traderHover = valueOf => (t, v) => {
+      if (v == null) return null;
+      const r = R[t - 1], shown = ids.filter(id => !root.querySelector(`.rp-toggle button[data-key="${id}"][aria-pressed="false"]`));
+      if (!shown.length) return null;
+      const id = shown.reduce((best, id) => Math.abs(valueOf(id, r) - v) < Math.abs(valueOf(best, r) - v) ? id : best);
+      setHot(id);
+      const a = r.agents[id], pnl = pnlOf(id, r);
+      return `<b style="color:${COLOR[kindOf(id)]}">${esc(name(id, data.bot))}</b> · round ${t}<br>
+        marked P&amp;L <b class="${pnl >= 0 ? 'rp-pos' : 'rp-neg'}">${money(pnl)}</b> · inventory <b>${signed(a.inventory)}</b>${packetLine(a, r)}`;
+    };
+    const priceHover = t => {
+      const r = R[t - 1], mine = r.agents[me];
+      return `<b>Round ${t}</b> · card ${cardText(r.card)}${isTarget.has(t) ? ' (target)' : ''}<br>
+        public value ${money(r.public_mean)} · others’ bid ${money(mine.best_bid)} / ask ${money(mine.best_ask)}<br>
+        traded ${r.volume} at ${money(r.price)} (crossed ${r.volume - r.buy_initiated - r.sell_initiated}, buy-initiated ${r.buy_initiated}, sell-initiated ${r.sell_initiated})`
+        + informed.map(id => packetLine(r.agents[id], r, esc(name(id)) + ': ')).join('')
+        + packetLine(mine, r, esc(name(me, data.bot)) + ': ');
+    };
+    const cursors = [
+      chart($('.c-price', root), [
+        { values: R.map(r => r.agents[me].best_bid), cls: 's-bid', kind: 'step' },
+        { values: R.map(r => r.agents[me].best_ask), cls: 's-ask', kind: 'step' },
+        { values: R.map(r => r.public_mean), cls: 's-mean', kind: 'step' },
+        { values: R.map(r => r.price), cls: 's-vwap', kind: 'dots' }],
+        { ...SIZE, height: SIZE.height - 74, rounds: n, targets: data.targets, bands, hover: priceHover, onPick: pick, fmt: axisMoney, title: 'Prices and volume by round',
+          volume: [{ cls: 's-crossv', values: R.map(r => r.volume - r.buy_initiated - r.sell_initiated) },
+                   { cls: 's-buyv', values: R.map(r => r.buy_initiated) },
+                   { cls: 's-sellv', values: R.map(r => r.sell_initiated) }] }),
+      chart($('.c-inv', root), ids.map(id => ({ key: id, kind: 'step', cls: 's-trader', color: COLOR[kindOf(id)],
+          width: id === me ? 3 : 1.6, values: R.map(r => r.agents[id].inventory) })),
+        { ...SIZE, rounds: n, targets: data.targets, bands, hover: traderHover((id, r) => r.agents[id].inventory), onLeave: () => setHot(null),
+          onPick: pick, zero: true, title: 'Inventory of each trader by round' }),
+      chart($('.c-pnl', root), ids.map(id => ({ key: id, kind: 'line', cls: 's-trader', color: COLOR[kindOf(id)],
+          width: id === me ? 3 : 1.6, values: R.map(r => r.agents[id].cash + r.agents[id].inventory * r.public_mean) })),
+        { ...SIZE, rounds: n, targets: data.targets, bands, hover: traderHover(pnlOf), onLeave: () => setHot(null),
+          onPick: pick, zero: true, fmt: axisMoney, title: 'Marked P&L of each trader by round' })];
+    root.querySelectorAll('.rp-toggle button').forEach(button => button.addEventListener('click', () => {
+      const on = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', on);
+      root.querySelectorAll(`path[data-key="${button.dataset.key}"]`).forEach(path => path.classList.toggle('rp-off', !on));
+    }));
+    const slider = $('.rp-slider', root);
+    slider.addEventListener('input', () => show(+slider.value));
+    $('.rp-prev', root).addEventListener('click', () => show(Math.max(1, cur - 1)));
+    $('.rp-next', root).addEventListener('click', () => show(Math.min(n, cur + 1)));
+    root.tabIndex = 0;
+    root.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') show(Math.max(1, cur - 1));
+      if (e.key === 'ArrowRight') show(Math.min(n, cur + 1));
+    });
+    let cur = 1;
+
+    function show(t) {
+      cur = t; slider.value = t;
+      cursors.forEach(c => c(t));
+      const r = R[t - 1];
+      $('.rp-label', root).textContent = `Round ${t} of ${n}`;
+      const row = id => {
+        const a = r.agents[id];
+        const f1 = fillText(a.fills, 1), f2 = fillText(a.fills, 2);
+        return `<tr class="${id === me ? 'rp-me' : ''}"><td>${esc(name(id, data.bot))}${a.packet.length ? ' <span class="rp-tag rp-packet" title="' + a.packet.map(([p, c]) => c + ' at ' + p).join(', ') + '">packet</span>' : ''}</td><td>${orderText(a)}</td>
+          <td>${f1 || '<span class="rp-muted">—</span>'}</td><td>${f2 || '<span class="rp-muted">—</span>'}</td>
+          <td class="num">${signed(a.inventory)}</td></tr>`;
+      };
+      const p1 = r.phase1.volume
+        ? `<b>${r.phase1.volume}</b> units crossed at one price, <b>${money(r.phase1.price)}</b>: the middle of the range of prices that trade the most units (${money(r.phase1.range[0])} to ${money(r.phase1.range[1])}).`
+        : 'No bid was at or above an ask, so nothing traded in phase 1.';
+      const bids = r.resting.filter(x => x[1] === 'buy').sort((a, b) => b[2] - a[2]);
+      const asks = r.resting.filter(x => x[1] === 'sell').sort((a, b) => a[2] - b[2]);
+      const ladder = (rows, side) => rows.length ? rows.map(([id, , p, q]) =>
+        `<tr class="${id === me ? 'rp-me' : ''}"><td>${money(p)}</td><td class="num">${q}</td><td>${esc(name(id, data.bot))}</td></tr>`).join('')
+        : `<tr><td colspan="3" class="rp-muted">no ${side}</td></tr>`;
+      const takers = Object.entries(r.agents).filter(([, a]) => a.market.length);
+      const p2 = takers.length ? takers.map(([id, a]) => {
+        const [side, q] = a.market[0];
+        const got = a.fills.filter(f => f[3] === 2).reduce((s, f) => s + f[1], 0);
+        return `<li>${esc(name(id, data.bot))}: market ${side} ${q} → filled ${got}${got < q ? ' <span class="rp-muted">(rest cancelled: price bound or no quotes left)</span>' : ''}</li>`;
+      }).join('') : '<li class="rp-muted">No market orders this round.</li>';
+      const mine = r.agents[me];
+      $('.rp-round', root).innerHTML = `
+        <section class="rp-card">
+          <h3>Round ${t}: card ${esc(r.card)} revealed${r.target ? ' <span class="rp-tag">target card</span>' : ''}</h3>
+          <p>Public card value <b>${money(r.public_mean)}</b> (SD ${money(r.public_sd)}).
+          ${hidden ? '' : `Noise, momentum and reversal orders trade only within ${money(r.public_mean - r.cap)} to ${money(r.public_mean + r.cap)} (X = ${money(r.cap)}).`}</p>
+          <p>Your bot: value ${money(mine.mean)} (SD ${money(mine.sd)})${mine.packet.length ? `, private packet: ${mine.packet.map(([p, c]) => `${c} at ${p}`).join(', ')}` : ''}.
+          Cash ${money(mine.cash)}, inventory ${mine.inventory} after this round.</p>
+          ${mine.messages.length ? `<p class="rp-note">${mine.messages.map(esc).join('<br>')}</p>` : ''}
+        </section>
+        <section class="rp-card"><h3>1 · Orders submitted</h3>
+          <table class="rp-table"><thead><tr><th>Trader</th><th>Orders</th><th>Phase 1 fills</th><th>Phase 2 fills</th><th class="num">Inventory</th></tr></thead>
+          <tbody>${ids.map(row).join('')}</tbody></table>
+          ${hidden ? '<p class="rp-muted">Other traders are hidden on the evaluation market.</p>' : ''}</section>
+        <div class="rp-cols">
+          <section class="rp-card"><h3>2 · Phase 1: limit orders cross</h3><p>${p1}</p>
+            <h4>Book after phase 1 (what market orders faced)</h4>
+            <div class="rp-book"><table class="rp-table"><thead><tr><th>Bid</th><th class="num">Size</th><th>Trader</th></tr></thead><tbody>${ladder(bids, 'bids')}</tbody></table>
+            <table class="rp-table"><thead><tr><th>Ask</th><th class="num">Size</th><th>Trader</th></tr></thead><tbody>${ladder(asks, 'asks')}</tbody></table></div>
+          </section>
+          <section class="rp-card"><h3>3 · Phase 2: market orders</h3><ul class="rp-list">${p2}</ul>
+            <p class="rp-muted">Market buys take the cheapest asks first, each at the ask's own price; market sells take the highest bids. Buys and sells never trade with each other.</p></section>
+        </div>
+        <section class="rp-card"><h3>4 · Published after the round (what your bot sees next round)</h3>
+          <table class="rp-table rp-fields"><tbody>
+          <tr><td><code>price</code></td><td>${money(r.price)}</td><td>average price of all trades</td></tr>
+          <tr><td><code>volume</code></td><td>${r.volume}</td><td>units traded, both phases</td></tr>
+          <tr><td><code>buy_initiated</code></td><td>${r.buy_initiated}</td><td>units bought by market orders</td></tr>
+          <tr><td><code>sell_initiated</code></td><td>${r.sell_initiated}</td><td>units sold by market orders</td></tr>
+          <tr><td><code>crossed</code></td><td>${r.volume - r.buy_initiated - r.sell_initiated}</td><td>units crossed in phase 1 (volume minus both)</td></tr>
+          <tr><td><code>best_bid</code></td><td>${money(mine.best_bid)}</td><td>best bid of <i>other</i> traders after phase 1</td></tr>
+          <tr><td><code>best_ask</code></td><td>${money(mine.best_ask)}</td><td>best ask of <i>other</i> traders after phase 1</td></tr>
+          </tbody></table></section>`;
+    }
+    show(Math.min(n, Math.max(1, data.start || 1)));
+  };
+})();
+/* Opening animation: a real recorded game, replayed on a loop.
+   Cards are dealt one per round; tokens marked B or S are trades between each trader and the market.
+   Each trader shows its inventory (vertical bar) and marked P&L. */
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const KIND = { noise: 'Noise', momentum: 'Momentum', reversal: 'Reversal', market_maker: 'Market maker', informed: 'Informed', student: 'Your bot' };
+  const COLOR = { noise: '#9A958C', momentum: '#7F5A3A', reversal: '#5B8A72', market_maker: '#1A1A1A', informed: '#3D6E9E', student: '#E77500' };
+  const SUIT = { C: '♣', D: '♦', H: '♥', S: '♠' };
+  const kindOf = id => id === 'student' ? 'student' : id.replace(/_\d+$/, '');
+  const money = x => x == null ? '—' : (x < 0 ? '−$' : '$') + Math.abs(x).toFixed(2);
+  const signedMoney = x => (x > 0.004 ? '+' : '') + money(x);
+  const signed = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  window.mountHero = function (host, data) {
+    const R = data.rounds, N = R.length, targets = new Set(data.targets);
+    const W = 900, H = 504;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'hero-svg', role: 'img',
+      'aria-label': 'Animation of one game: cards are revealed one per round while traders buy and sell.' }, host);
+
+    /* controls: back, play/pause, forward, round slider */
+    const bar = document.createElement('div');
+    bar.className = 'hero-bar';
+    bar.innerHTML = `<button type="button" class="hero-prev" aria-label="Previous round">◀</button>
+      <button type="button" class="hero-play" aria-label="Pause">❚❚ Pause</button>
+      <button type="button" class="hero-next" aria-label="Next round">▶</button>
+      <input type="range" min="0" max="${N}" value="0" aria-label="Round">
+      <span class="hero-round"></span>`;
+    host.appendChild(bar);
+    const caption = document.createElement('p');
+    caption.className = 'hero-caption';
+    const legend = document.createElement('div');
+    legend.className = 'hero-legend';
+    const token = letter => `<svg viewBox="-9 -9 18 18" width="18" height="18" aria-hidden="true"><circle r="8" class="hero-token"/><text y="3.6" text-anchor="middle" class="hero-token-text">${letter}</text></svg>`;
+    legend.innerHTML = `<span>${token('B')} a trader buys (moves from the market to the trader)</span>
+      <span>${token('S')} a trader sells (moves from the trader to the market)</span>
+      <span><svg viewBox="-11 -11 22 22" width="20" height="20" aria-hidden="true"><circle r="9" class="hero-ring"/></svg> holds a private packet (its value vs the public value is shown)</span>
+      <span><svg width="22" height="10" aria-hidden="true"><path d="M1 7H11V3H21" class="hero-value"/></svg> public card value</span>
+      <span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" class="hero-dot"/></svg> traded price</span>
+      <span><svg width="10" height="12" aria-hidden="true"><rect x="1" y="1" width="8" height="11" class="hero-vol"/></svg> units traded (volume)</span>`;
+    host.appendChild(legend);
+    host.appendChild(caption);
+    const playBtn = bar.querySelector('.hero-play'), slider = bar.querySelector('input'), roundLabel = bar.querySelector('.hero-round');
+
+    /* the deck: 52 slots in two rows; target slots are outlined */
+    const cw = 29, ch = 40, gap = 4, x0 = (W - 26 * (cw + gap) + gap) / 2;
+    const slots = [];
+    for (let i = 0; i < 52; i++) {
+      const x = x0 + (i % 26) * (cw + gap), y = 14 + Math.floor(i / 26) * (ch + 18);
+      const g = el('g', { class: 'hero-slot' + (targets.has(i + 1) ? ' hero-target' : ''), transform: `translate(${x},${y})` }, svg);
+      el('rect', { width: cw, height: ch, rx: 4, class: 'hero-back' }, g);
+      const face = el('g', { class: 'hero-face', opacity: 0 }, g);
+      el('rect', { width: cw, height: ch, rx: 4 }, face);
+      const t = el('text', { x: cw / 2, y: ch / 2 + 5, 'text-anchor': 'middle' }, face);
+      if (targets.has(i + 1)) el('text', { x: cw / 2, y: ch + 12, 'text-anchor': 'middle', class: 'hero-pays' }, g, 'pays');
+      slots.push({ g, t, face });
+    }
+
+    /* the market in the middle, three traders on each side */
+    const book = { x: W / 2, y: 248 };
+    const order = ['noise', 'momentum', 'reversal', 'market_maker', 'informed', 'student'];
+    const ids = Object.keys(R[0].agents).sort((a, b) => order.indexOf(kindOf(a)) - order.indexOf(kindOf(b)) || a.localeCompare(b));
+    const half = Math.ceil(ids.length / 2), GAUGE = 28;
+    /* full bar = the largest position anyone holds in this game, rounded up to 10 */
+    const FULL = Math.max(10, Math.ceil(Math.max(...R.flatMap(r => ids.map(id => Math.abs(r.agents[id].inventory)))) / 10) * 10);
+    const nodes = {};
+    ids.forEach((id, i) => {
+      const left = i < half, row = left ? i : i - half;
+      const x = left ? 236 : W - 236, y = book.y - 70 * (half - 1) / 2 + row * 70;
+      el('line', { x1: x, y1: y, x2: book.x, y2: book.y, class: 'hero-wire' }, svg);
+      const g = el('g', { transform: `translate(${x},${y})` }, svg);
+      const color = COLOR[kindOf(id)];
+      const ring = el('circle', { r: 21, class: 'hero-ring', opacity: 0 }, g);   // shown while it holds a packet
+      el('circle', { r: 15, fill: color, class: 'hero-node' }, g);
+      /* inventory gauge: a vertical bar from zero, full height = 100 units */
+      const gx = left ? -36 : 26;
+      el('rect', { x: gx, y: -GAUGE, width: 10, height: 2 * GAUGE, class: 'hero-gauge' }, g);
+      const fill = el('rect', { x: gx, y: 0, width: 10, height: 0, fill: color }, g);
+      el('line', { x1: gx - 3, x2: gx + 13, y1: 0, y2: 0, class: 'hero-gauge-zero' }, g);
+      const tx = left ? -48 : 48, anchor = left ? 'end' : 'start';
+      el('text', { x: tx, y: -6, 'text-anchor': anchor, class: 'hero-name' }, g, KIND[kindOf(id)]);
+      const stat = el('text', { x: tx, y: 13, 'text-anchor': anchor, class: 'hero-stat' }, g);
+      const inv = el('tspan', {}, stat);
+      el('tspan', {}, stat, ' · P&L ');
+      const pnl = el('tspan', {}, stat);
+      const info = el('text', { x: tx, y: 30, 'text-anchor': anchor, class: 'hero-info' }, g);
+      nodes[id] = { x, y, fill, inv, pnl, ring, info };
+    });
+    el('circle', { cx: book.x, cy: book.y, r: 50, class: 'hero-book' }, svg);
+    el('text', { x: book.x, y: book.y - 10, 'text-anchor': 'middle', class: 'hero-book-label' }, svg, 'market');
+    const priceText = el('text', { x: book.x, y: book.y + 17, 'text-anchor': 'middle', class: 'hero-price' }, svg, '—');
+    el('text', { x: book.x, y: book.y + 76, 'text-anchor': 'middle', class: 'hero-axis' }, svg,
+      `bars: inventory, full bar = ${FULL} units`);
+    el('text', { x: book.x, y: book.y + 92, 'text-anchor': 'middle', class: 'hero-axis' }, svg, 'long above the line, short below');
+
+    /* price history along the bottom, volume bars underneath */
+    const px0 = 76, px1 = W - 40, py0 = 364, py1 = 430, vy0 = 446, vy1 = 486;
+    const prices = R.flatMap(r => [r.public_mean, r.price]).filter(v => v != null);
+    const lo = Math.min(...prices) - 0.5, hi = Math.max(...prices) + 0.5;
+    const vmax = Math.max(1, ...R.map(r => r.volume));
+    const X = t => px0 + (px1 - px0) * (t - 0.5) / N, Y = v => py1 - (py1 - py0) * (v - lo) / (hi - lo);
+    const VY = v => vy1 - (vy1 - vy0) * v / vmax, bw = Math.max(3, (px1 - px0) / N - 4);
+    for (const t of targets) if (t <= N) el('line', { x1: X(t), x2: X(t), y1: py0, y2: vy1, class: 'hero-tline' }, svg);
+    el('text', { x: px0 - 8, y: py0 + 9, 'text-anchor': 'end', class: 'hero-axis' }, svg, '$' + Math.round(hi));
+    el('text', { x: px0 - 8, y: py1, 'text-anchor': 'end', class: 'hero-axis' }, svg, '$' + Math.round(lo));
+    el('text', { x: px0 - 8, y: (py0 + py1) / 2 + 4, 'text-anchor': 'end', class: 'hero-axis-name' }, svg, 'price');
+    el('text', { x: px0 - 8, y: vy0 + 9, 'text-anchor': 'end', class: 'hero-axis' }, svg, vmax);
+    el('text', { x: px0 - 8, y: vy1, 'text-anchor': 'end', class: 'hero-axis-name' }, svg, 'volume');
+    el('line', { x1: px0, x2: px1, y1: vy1, y2: vy1, class: 'hero-baseline' }, svg);
+    const valueLine = el('path', { class: 'hero-value' }, svg);
+    const dots = el('g', {}, svg), vols = el('g', {}, svg);
+    const now = el('line', { y1: py0, y2: vy1, class: 'hero-now', opacity: 0 }, svg);
+    const flying = el('g', {}, svg);
+
+    function fly(id, buy, delay) {
+      const n = nodes[id];
+      const from = buy ? book : n, to = buy ? n : book;
+      const dot = el('g', { transform: `translate(${from.x},${from.y})` }, flying);
+      el('circle', { r: 8, class: 'hero-token' }, dot);
+      el('text', { y: 3.6, 'text-anchor': 'middle', class: 'hero-token-text' }, dot, buy ? 'B' : 'S');
+      const start = performance.now() + delay, dur = 520;
+      (function step(time) {
+        const k = Math.min(1, Math.max(0, (time - start) / dur)), e = k * k * (3 - 2 * k);
+        dot.setAttribute('transform', `translate(${from.x + (to.x - from.x) * e},${from.y + (to.y - from.y) * e})`);
+        if (k < 1) requestAnimationFrame(step); else dot.remove();
+      })(performance.now());
+      setTimeout(() => dot.remove(), delay + 800);   // if frames are throttled
+    }
+
+    function flip(face, animate) {
+      const c = cw / 2;
+      const set = k => {
+        face.setAttribute('opacity', Math.min(1, k * 1.5));
+        face.setAttribute('transform', `translate(${c},0) scale(${0.1 + 0.9 * k},1) translate(${-c},0)`);
+      };
+      if (!animate) return set(1);
+      const start = performance.now();
+      let done = false;
+      (function step(time) {
+        const k = Math.min(1, (time - start) / 320);
+        if (done) return;
+        set(k);
+        if (k < 1) requestAnimationFrame(step); else done = true;
+      })(start);
+      setTimeout(() => { if (!done) { done = true; set(1); } }, 450);   // if frames are throttled
+    }
+
+    function showTraders(r) {
+      ids.forEach(id => {
+        const a = r ? r.agents[id] : { inventory: 0, cash: 0 };
+        const n = nodes[id], inv = a.inventory, h = GAUGE * Math.min(FULL, Math.abs(inv)) / FULL;
+        n.fill.setAttribute('y', inv > 0 ? -h : 0);
+        n.fill.setAttribute('height', h);
+        n.inv.textContent = 'inv ' + signed(inv);
+        const pnl = r ? a.cash + inv * r.public_mean : 0;
+        n.pnl.textContent = signedMoney(pnl);
+        n.pnl.setAttribute('class', pnl > 0.004 ? 'hero-pos' : pnl < -0.004 ? 'hero-neg' : '');
+        const knows = r && a.packet && a.packet.length;
+        n.ring.setAttribute('opacity', knows ? 1 : 0);
+        n.info.textContent = knows ? `knows ${money(a.mean)} vs public ${money(r.public_mean)}` : '';
+      });
+    }
+
+    function clear() {
+      slots.forEach(s => { s.g.classList.remove('hero-up'); s.face.setAttribute('opacity', 0); s.face.removeAttribute('transform'); });
+      valueLine.setAttribute('d', '');
+      dots.innerHTML = ''; vols.innerHTML = ''; flying.innerHTML = '';
+      now.setAttribute('opacity', 0);
+      priceText.textContent = '—';
+      showTraders(null);
+    }
+
+    /* reveal round t on top of rounds 1..t-1 */
+    function draw(t, animate) {
+      const r = R[t - 1], s = slots[t - 1];
+      s.t.textContent = r.card.slice(0, -1) + SUIT[r.card.slice(-1)];
+      s.t.setAttribute('class', 'DH'.includes(r.card.slice(-1)) ? 'hero-red' : '');
+      s.g.classList.add('hero-up');
+      flip(s.face, animate);
+      let d = '';
+      for (let i = 1; i <= t; i++) d += (i === 1 ? 'M' : 'L') + X(i - 0.5) + ',' + Y(R[i - 1].public_mean) + 'L' + X(i + 0.5) + ',' + Y(R[i - 1].public_mean);
+      valueLine.setAttribute('d', d);
+      if (r.price != null) el('circle', { cx: X(t), cy: Y(r.price), r: 3, class: 'hero-dot' }, dots);
+      if (r.volume) el('rect', { x: X(t) - bw / 2, width: bw, y: VY(r.volume), height: vy1 - VY(r.volume), class: 'hero-vol' }, vols);
+      now.setAttribute('x1', X(t)); now.setAttribute('x2', X(t)); now.setAttribute('opacity', 1);
+      priceText.textContent = r.price == null ? 'no trade' : money(r.price);
+      showTraders(r);
+      if (animate) {
+        let k = 0;
+        ids.forEach(id => r.agents[id].fills.forEach(f => fly(id, f[0] === 'buy', 90 * k++)));
+      }
+    }
+
+    /* state: cur = rounds shown (0..N) */
+    let cur = 0, playing = false, timer = null;
+    function label() {
+      slider.value = cur;
+      roundLabel.textContent = cur ? `Round ${cur} of ${N}` : 'Before trading';
+      if (!cur) {
+        caption.textContent = 'A recorded game. Cards are dealt one per round; the outlined cards set the payoff.';
+      } else if (cur === N) {
+        caption.textContent = `Card 52 settles the game: the payoff is ${money(data.payoff)}. Each trader’s P&L is now final.`;
+      } else {
+        const r = R[cur - 1], card = slots[cur - 1].t.textContent;
+        const traded = r.volume ? `${r.volume} units traded at ${money(r.price)} on average` : 'no trades';
+        caption.textContent = `Round ${cur}: card ${card} revealed${targets.has(cur) ? ' (a target card: it counts toward the payoff)' : ''} · public card value ${money(r.public_mean)} · ${traded}.`;
+      }
+    }
+    function goTo(t) {
+      t = Math.max(0, Math.min(N, t));
+      if (t === cur + 1) draw(t, true);
+      else { clear(); for (let i = 1; i <= t; i++) draw(i, false); }
+      cur = t;
+      label();
+    }
+    function setPlaying(on) {
+      playing = on;
+      clearTimeout(timer);
+      playBtn.textContent = on ? '❚❚ Pause' : '▶ Play';
+      playBtn.setAttribute('aria-label', on ? 'Pause' : 'Play');
+      if (on) timer = setTimeout(tick, 400);
+    }
+    function tick() {
+      if (!playing) return;
+      if (document.hidden) { timer = setTimeout(tick, 500); return; }
+      if (cur === N) { goTo(0); timer = setTimeout(tick, 900); return; }
+      goTo(cur + 1);
+      timer = setTimeout(tick, cur === N ? 4000 : targets.has(cur) ? 1500 : 850);
+    }
+    playBtn.addEventListener('click', () => { if (!playing && cur === N) goTo(0); setPlaying(!playing); });
+    bar.querySelector('.hero-prev').addEventListener('click', () => { setPlaying(false); goTo(cur - 1); });
+    bar.querySelector('.hero-next').addEventListener('click', () => { setPlaying(false); goTo(cur + 1); });
+    slider.addEventListener('input', () => { setPlaying(false); goTo(+slider.value); });
+
+    clear();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { goTo(N); setPlaying(false); }
+    else { label(); setPlaying(true); }
+  };
+})();
+</script></body></html>
