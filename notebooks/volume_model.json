@@ -1,0 +1,18 @@
+{
+ "intercept": 7.188742951325814,
+ "coef": {
+  "last_volume": 0.24185546063432012,
+  "avg_volume_5": 0.27543552467328775,
+  "last_market_orders": 0.015167560228759274,
+  "public_sd": -0.6107541824382413,
+  "rounds_left": 0.03553245389702119
+ },
+ "average_volume": 10.256533333333334,
+ "features": [
+  "last_volume",
+  "avg_volume_5",
+  "last_market_orders",
+  "public_sd",
+  "rounds_left"
+ ]
+}

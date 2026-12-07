@@ -2,7 +2,7 @@
 
 Welcome to the ORF 474 project! You'll write a trading bot for a simulated market in a card-based asset. You start from a structural model (a mean–variance market maker built on exact card counting) and calibrate it. Then you build a policy that *learns* from playing the market, and you measure what learning added.
 
-This guide covers the game, the market rules, the other traders, the tools and the assignment. It works offline. The interactive replay further down is a real recorded game.
+This guide covers the game, the market rules, the other traders, how to write a bot, the tools, how to approach each part, and the assignment. An API reference is at the end. It works offline. The interactive replay further down is a real recorded game.
 
 ## The project at a glance
 
@@ -245,38 +245,60 @@ These defaults are untuned. Calibrating them is Part One.
 
 ## Your bot
 
-A bot is a Python file that defines `make_strategy(rng)`. The function returns an object with a `submit_orders(obs)` method. The other hooks are optional. Here's the full starting bot, `bots/mean_variance.py`:
+A bot is one Python file. Here's the whole starting bot, `bots/mean_variance.py`:
 
 <!-- template -->
 
+**The parts of a bot file:**
+- **`make_strategy(rng)`** is the entry point. The simulator calls it **once at the start of every game** and uses the object it returns for that game only. Since each game gets a fresh object, nothing leaks from one game into the next, and the simulator can run games in parallel on several cores.
+- **`rng`** is a random-number generator (Python's `random.Random`) seeded from the game's seed. If your bot makes random choices, draw them from `rng`, not from `random` or NumPy's global generator. That way the same seed always gives the same game, so experiments repeat exactly. The MV bot doesn't need it.
+- **The strategy class** inherits from `Strategy`. The base class supplies do-nothing versions of all four hooks, so **`submit_orders` is the only method you must write.**
+- **`PARAMS`** is an optional dictionary of settings. The `--params file.json` option on the command line, or `BotFile(path, params)` in Python, overrides some of its keys before each game, so you can tune a bot without editing it.
+
+**The four hooks,** in the order the simulator calls them:
+
+| Hook | When | Receives | Returns | Typical use |
+|---|---|---|---|---|
+| `on_game_start(obs)` | Once, before round 1 | An `Observation` (round 0, no cards yet) | nothing | Reset counters and running averages; load a model |
+| `submit_orders(obs)` | Every round, 1 to 51 | An `Observation`: cards, packet, account, published history | a list of orders | Value the asset, manage inventory, decide what to send |
+| `on_execution(report)` | Every round, right after clearing | An `ExecutionReport`: your accepted orders, fills, messages, new cash and inventory, this round's published data | nothing | Record fills, spot rejected orders, update an estimate for next round |
+| `on_game_end(result)` | Once, after the payoff | A `GameEnd`: payoff, P&L, final cash and inventory | nothing | Diagnostics; log what happened |
+
+A **simple bot** only overrides `submit_orders` and works everything out from the observation each round, as the MV bot does. A **stateful bot** also uses the other hooks to carry memory between rounds: for example, a running estimate of how often its quotes get picked off, updated in `on_execution` and used in the next `submit_orders`. Anything your bot learns *during* a game must live in the strategy object.
+
 **What `submit_orders` may return:**
 - `[]` to do nothing;
-- `[Order('buy', price, size), Order('sell', price, size)]`: one or two quotes, bid below ask;
-- `[MarketOrder('buy', size)]` or `[MarketOrder('sell', size, bound=31.50)]`: one market order, optionally with a worst acceptable price.
+- `[Order('buy', price, size), Order('sell', price, size)]`: one or two quotes (at most one per side), bid below ask;
+- `[MarketOrder('buy', size)]` or `[MarketOrder('sell', size, bound=31.50)]`: one market order on its own, optionally with a worst acceptable price.
 
-**What the observation `obs` holds:**
+The helper `quotes(center, half_spread, size)` builds the usual bid and ask pair.
 
-| Attribute | Meaning |
-|---|---|
-| `obs.round` | Cards revealed so far; card `obs.round` was just revealed |
-| `obs.revealed` | The revealed cards (`.value`, `.label`) |
-| `obs.private_cards` | Your live packet: entries with `.position` and `.card` |
-| `obs.cash`, `obs.inventory` | Your account |
-| `obs.market` | Published data for every past round (see the market section) |
-| `obs.rules` | Tick, limits, target positions, packet probability, and the number of traders of each type |
-| `obs.valuation()` | Exact mean and variance of the payoff given what you know |
-| `obs.public_valuation()` | The same, using public cards only |
+**What the simulator does to your orders before they trade:**
+- quantities are cut to 20 per order and to whatever keeps your inventory within ±100;
+- bids are rounded down to the cent and asks up;
+- orders with a price outside −$10 to $100, a non-positive size, or the wrong shape are rejected.
 
-**The card-counting helper:** `obs.valuation()` does the exact card counting for you. It returns the mean and variance of the payoff given everything your bot knows: the revealed cards plus its private packet. Each target card still unknown is treated as equally likely to be any card not yet seen. `obs.public_valuation()` does the same from the public cards only; this is the "public card value" the other traders use.
+Each change comes back as a sentence in `report.messages`, and `report.orders` shows what was actually accepted. Every object and field is listed in the [API reference](#api-reference) at the end.
 
-**Optional hooks:**
-- `on_game_start(obs)`;
-- `on_execution(report)`, which receives your accepted orders, fills (with phase 1 or 2), messages, cash, inventory and the published data;
-- `on_game_end(result)`, which receives the payoff and your P&L.
+## Inside one round
 
-**Other details:**
-- `rng` is a random-number generator (Python's `random.Random`) that the simulator hands your bot at the start of each game. Use it if your bot makes random choices; that way the same seed always gives the same game. The MV bot doesn't use it.
-- `PARAMS` is a dictionary of settings. You can override it from the command line with `--params file.json`, so you can tune without editing the code.
+Here is what passes between the simulator and the starting bot in **round 11 of the replayed game above**, when the bot sells 10 units to the informed trader. Every number below comes from the simulator and is recomputed each time this guide is built.
+
+<!-- trace -->
+
+**Reading it:**
+1. **Before deciding,** the bot knows the cards so far, its own account, and the *published* data of every finished round. Here `obs.market[-1]` is round 10: the price was $32.37, and 15 units traded. The bot can't see the informed trader's packet, only its footprints in these numbers.
+2. **The decision.** The MV bot is short 1 unit, so its reservation price sits slightly *above* card value. It quotes a dollar on either side.
+3. **After clearing,** the report shows the accepted orders (after rounding) and two fills. First, the ask sold 10 units at $32.29 in the phase-1 auction, to the informed trader, who bid higher. Then a market sell from one of the simple traders hit the bid for 6 units at $30.20 in phase 2. Net, the bot sold 4 units. `report.market` is round 11's published data, the same record every trader gets.
+4. **The next round** starts with that record as `obs.market[-1]`. The queen at card 12 is now revealed, and card value jumps to $34.40. The 10 units sold at $32.29 went about $2 too cheap.
+
+Each of these three moments has different information:
+
+| | Your account and fills | Published market data | Cards |
+|---|---|---|---|
+| In `submit_orders` (round *t*) | up to the end of round *t*−1 | rounds 1 to *t*−1 | cards 1 to *t*, plus your packet |
+| In `on_execution` (round *t*) | including round *t*'s fills | round *t* (`report.market`) | unchanged |
+| In `submit_orders` (round *t*+1) | the same as `on_execution` | rounds 1 to *t* | card *t*+1 is new |
 
 ## Tools
 
@@ -285,57 +307,147 @@ A bot is a Python file that defines `make_strategy(rng)`. The function returns a
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-python -m pip install -e '.[test]'
+python -m pip install -e '.[test]'                 # the simulator and its tests
+python -m pip install -e '.[notebooks]'            # optional: NumPy, pandas, matplotlib and Jupyter, for the notebooks
 ```
 
-**Evaluate bots on common seeds.** Every bot plays the same games (1,000 by default), so the paired differences are exact comparisons:
+### `run`: score bots on many games
+
+`run` plays each bot alone against the market's traders, on consecutive seeds, and prints its score with standard errors. It uses all your CPU cores; 1,000 games take a few seconds.
 
 ```sh
-python -m trading_simulator run bots/mean_variance.py --games 1000
-python -m trading_simulator run bots/mean_variance.py my_bot.py --games 2000 --seed 5000
-python -m trading_simulator run my_bot.py --market evaluation --params tuned.json
-python -m trading_simulator run my_bot.py --set cap.multiplier=2 bots.0.activation=0.7
+python -m trading_simulator run bots/mean_variance.py                     # 1,000 practice games
+python -m trading_simulator run my_bot.py --market evaluation --games 5000
+python -m trading_simulator run my_bot.py --params tuned.json             # override PARAMS from a JSON file
 ```
 
-`run` uses all your CPU cores. Expect a few hundred games per second per core. `--csv out.csv` saves one row per game.
+**Comparing bots.** With several bot files, every bot plays **the same games**: same decks, same packets, same traders showing up. Here are the starting bot and the example bot from the Part Two notebook, on 2,000 practice games:
 
-**Explain a game and export data:**
+```sh
+python -m trading_simulator run bots/mean_variance.py notebooks/volume_bot.py --games 2000 --seed 5000
+```
+
+```text
+practice market · 2000 games from seed 5000 · score = mean − 0.01 × variance
+
+bot                              score    ± se  mean P&L    ± se       SD
+mean_variance                    57.02    1.01     77.11    1.00    44.82
+volume_bot                       52.79    1.24     78.40    1.13    50.60
+
+Paired score differences vs mean_variance (same seeds):
+  volume_bot                     -4.23 ± 1.05  (z = -4.0)
+
+Background bots, mean P&L per game by type (mean_variance run):
+  noise             -96.74
+  momentum          -94.17
+  reversal         -103.69
+  market_maker       44.48
+  informed          173.01
+```
+
+**How to read it:**
+- **score, mean P&L and SD** are per game. Each **± se** is a standard error, roughly SD / √games.
+- **The paired difference** is each bot's score minus the first bot's, game by game. Both bots faced exactly the same cards and traders, so most of the luck cancels. The standard error of the *difference* (1.05) is far smaller than two independent runs would give (about √(1.01² + 1.24²) ≈ 1.6). Here volume_bot is worse by 4.2 ± 1.1: four standard errors, so not luck.
+- **z** is the difference divided by its standard error. Roughly, |z| above 2 is a real difference; below 2, run more games before you believe it.
+- **Background bots** shows where the money went. It's printed for the practice market only.
+
+**Options:**
+
+| Option | What it does |
+|---|---|
+| `--market` | `practice` (the default), `evaluation`, or a market JSON file of your own |
+| `--games N`, `--seed S` | Play seeds S, S+1, …, S+N−1. Use different seed blocks for tuning and for final checks |
+| `--params file.json` | Override `PARAMS` keys; applies to every bot in the command |
+| `--set FIELD=VALUE …` | Change the **practice** market, e.g. `--set bots.4.signal_probability=0.4 cap.multiplier=2`. Bots are numbered in the order of the settings table above (0 = noise … 4 = informed). Refused on the evaluation market |
+| `--csv out.csv` | Save one row per game and bot: seed, P&L, final inventory, payoff, and the other traders' P&L (practice only) |
+| `--workers N` | Number of processes (default: all cores) |
+
+### `replay`: look at one game
 
 ```sh
 python -m trading_simulator replay my_bot.py --seed 12 --output replay.html
+```
+
+This writes a page like the replay above: prices and volume, every trader's P&L and inventory, and each round's orders, clearing and fills. Use it when a bot does something you don't understand: find a bad game in your `--csv` output, replay that seed, and step to the rounds where the loss happened. On the evaluation market the replay shows only what your bot could see.
+
+### `data`: one row per decision
+
+```sh
 python -m trading_simulator data my_bot.py --games 500 --output decisions.csv
 ```
 
-The `data` command writes one row per decision. Each row holds what your bot saw, what it sent, what it got filled, and the game's payoff and final P&L.
+This plays your bot and writes a CSV with one row per round (51 per game). Each row holds what the bot saw when it decided, what it sent, what happened, and how the game ended:
 
-**From Python:**
+| Columns | Known when the bot decides? |
+|---|---|
+| `seed`, `round`, `card` | yes |
+| `mean`, `variance` (from `obs.valuation()`), `public_mean`, `public_variance` | yes |
+| `inventory`, `cash`, `private_packet` (number of live packet cards) | yes |
+| `last_price`, `last_volume`, `last_buy_initiated`, `last_sell_initiated`, `last_best_bid`, `last_best_ask` (the previous round; empty in round 1) | yes |
+| `orders` (the orders sent, as JSON) | the decision |
+| `filled`, `fill_cash` (net units and cash from this round's fills) | no: after the round |
+| `payoff`, `final_pnl` | no: at the end of the game |
+
+Model features may use only the "yes" columns; the others are possible targets. To build longer histories, such as the volume over the last five rounds, group rows by `seed`. The Part Two notebook shows how.
+
+### From Python
+
+The same tools, for loops and notebooks:
 
 ```python
-from trading_simulator import run_games, score, compare, load_market, TradingEnv
+from trading_simulator import BotFile, TradingEnv, compare, load_market, run_games, score
 
 rows = run_games('bots/mean_variance.py', 'practice', range(1000), workers=8)
-print(score([r['pnl'] for r in rows]))          # mean, SD, score and standard errors
+rows[0]        # {'seed': 0, 'pnl': 41.18, 'inventory': -1, 'payoff': 40, 'noise_pnl': -24.45, ...}
 
-env = TradingEnv('practice')                    # step-by-step, for learning code
-obs = env.reset(seed=7)
-obs, reward, done, info = env.step([])          # reward: change in cash + inventory x public value
+a = score([r['pnl'] for r in rows])                     # dict: games, mean, sd, mean_se, score, score_se, gamma
+tighter = BotFile('bots/mean_variance.py', {'half_spread': 0.8})    # the same bot with a PARAMS override
+b = [r['pnl'] for r in run_games(tighter, 'practice', range(1000), workers=8)]
+compare(b, [r['pnl'] for r in rows])                    # dict: difference, se, z (paired: same seeds!)
+
+market = load_market('practice', {'bots.4.signal_probability': 0.4})   # a "what if" market
+run_games(tighter, market, range(1000), workers=8)
 ```
 
-**About `TradingEnv`:**
-- The same seed gives the same game as `run_games`: the same deck, packets and trader activations.
-- A game's rewards add up exactly to its P&L.
+| Function | What it does |
+|---|---|
+| `run_games(bot, market, seeds, workers=1)` | Plays the bot on each seed; returns one dict per game, in seed order. `bot` is a file path, a `BotFile`, or a `make_strategy` function |
+| `score(pnls, gamma=0.01)` | Mean, SD and score of a list of P&Ls, with standard errors |
+| `compare(pnls_a, pnls_b)` | Score of A minus score of B, with a paired standard error. The two lists must come from the same seeds, in the same order |
+| `BotFile(path, params)` | A bot file with some `PARAMS` overridden |
+| `load_market(name, overrides)` | A market object, `'practice'` or `'evaluation'`; overrides work like `--set` (practice only) |
+| `TradingEnv(market)` | Plays one game a round at a time, for reinforcement learning (below) |
+
+**In a script** (not a notebook), put code that uses `workers` under `if __name__ == '__main__':`. The worker processes re-import your script, and without that line they would start running it again.
+
+**`TradingEnv`** lets you run the round-by-round loop that `run_games` normally runs for you:
+
+```python
+env = TradingEnv('practice')
+obs = env.reset(seed=7)                     # the same game as seed 7 in run_games
+while obs is not None:
+    obs, reward, done, info = env.step(my_orders(obs))   # info['report'] is the ExecutionReport
+```
+
+The reward each round is the change in *marked value*, cash + inventory × public card value. A game's rewards add up exactly to its P&L.
+
+**Two notebooks** in the `notebooks` folder put all of this together: `part1_calibration.ipynb` (a calibration experiment) and `part2_learning.ipynb` (from data to a learned bot). They are separate files, not part of this page. Open them with `jupyter lab` from the `trading_lab` folder after installing the `notebooks` extra. Each runs in about a minute and comes with its results already shown, so you can also just read them.
 
 ## Part One: calibrating the MV bot
 
-The MV bot has three knobs: the risk aversion λ, the half-spread, and the quote size. Your job is to find good values for the evaluation market, and to understand *why* they're good.
+The MV bot has three knobs:
+- the **risk aversion** λ: how hard the reservation price leans against inventory;
+- the **half-spread**: how far the quotes sit from the reservation price;
+- the **size** of each quote.
 
-**A workflow that works:**
-1. **Get a feel for it on the practice market.** Watch a few replays. Change one knob at a time and see what happens to the mean, the SD and the score. Use `--set` to see how the best knobs move when, say, the informed trader gets packets more often.
-2. **Search on the evaluation market.** Start with a coarse grid (for example 4 × 5 × 4 values), on the same 1,000 seeds for every setting. Then zoom in around the best point. If the best point is on the edge of your grid, widen the grid.
-3. **Keep some seeds for the end.** Tune on one block of seeds (say 0–1,999) and check your final choice on another (say 100,000–104,999). The score on seeds you tuned on is always a bit too optimistic.
-4. **Compare on the same seeds.** Two settings run on the same seeds face exactly the same cards and traders, so their difference is much more precise than either score alone. `run` with several bot files does this for you.
+Your job is to find good values for the evaluation market, and to understand *why* they're good. Calibrating is an experiment, and the way you run it matters as much as the answer.
 
-**Tools for the search:** a Python loop over `run_games` and `score` is all you need for a grid. If you want something smarter, try random search or CMA-ES (`pip install cma`). Use all your cores: `run_games(..., workers=8)`.
+**A workflow that works** (notebook 1, `notebooks/part1_calibration.ipynb`, runs a miniature version of it on the practice market):
+1. **Get a feel for it on the practice market.** Watch a few replays. Change one knob at a time and see what happens to the mean, the SD and the score. Use `--set` to see how things move when, say, the informed trader gets packets more often.
+2. **Plan your seeds before you start.** Use one block to search (say 0–1,999), a second to choose among the best few settings (say 10,000–12,999), and a third, used once at the end, to report the result (say 100,000–104,999). The best score on the games you searched on is always a bit too optimistic, because part of what made it best was luck on those games.
+3. **Search on the evaluation market.** Start with a coarse grid over all three knobs, every setting on the same search seeds. Then zoom in around the best region. If the best point is on the edge of your grid, widen the grid. Alternatives: random search covers more values of each knob for the same number of runs, and optimizers such as CMA-ES (`pip install cma`) pick the next settings from the results so far.
+4. **Compare on the same seeds.** Two settings run on the same seeds face exactly the same cards and traders, so their difference is much more precise than either score alone. `compare`, or `run` with several bot files, does this for you.
+5. **Report mean, SD, score and standard errors together,** and the difference from the starting bot on the final seeds.
 
 **Things to think about for the report:** Why does the best half-spread land where it does? What is the risk aversion buying you, in mean and in SD? What does the MV bot *not* know that costs it money?
 
@@ -344,9 +456,19 @@ The MV bot has three knobs: the risk aversion λ, the half-spread, and the quote
 The MV bot only knows the cards. It ignores everything the market tells it: prices, flow, the book, its own fills. Some of that is noise, but some of it carries the informed trader's knowledge. Part Two is about learning to use it.
 
 **Three routes, from most guided to most open.** Pick one, or combine them.
-1. **Learn from data.** Export decisions with `data`. Each row has what your bot saw, what it sent, what it got filled, and the game's payoff. Fit a model that predicts something useful: for example, the payoff minus public card value, from last round's price, volume, flow and best quotes. Even a linear regression is a fine start. Then use the prediction inside your bot: shift your quotes toward it, or quote less on the side it says is risky.
-2. **Tune a richer policy by simulation.** Give the MV bot more knobs: a spread that depends on the round or the public SD, a size that depends on recent flow, and so on. Then search over them as in Part One. It's easy to try but can overfit, so hold out seeds.
-3. **Reinforcement learning.** `TradingEnv` lets you play a game one round at a time, with a reward each round that adds up to the game's P&L. Methods that learn from a fixed batch of games (such as fitted Q-iteration) are a good fit. Plain policy gradient on the final P&L is usually too noisy.
+1. **Learn from data.** Export decisions with `data`, fit a model that predicts something useful for trading, and use the prediction inside your bot. The workflow is below.
+2. **Tune a richer policy by simulation.** Give the MV bot more knobs that depend on more of what it sees, and search over them as in Part One. It's easy to try but can overfit, so hold out seeds.
+3. **Reinforcement learning.** `TradingEnv` plays a game one round at a time, with per-round rewards that add up to the game's P&L. Methods that learn from a fixed batch of games (such as fitted Q-iteration) are a good fit. Plain policy gradient on the final P&L is usually too noisy.
+
+**The data-to-bot workflow** (notebook 2, `notebooks/part2_learning.ipynb`, runs every step on a deliberately simple example):
+1. **Generate data.** `data` (or `decision_data` in Python) writes one row per decision. A few hundred games give tens of thousands of rows in seconds. The bot that generates the data matters: the rows show the market as *that* bot experienced it.
+2. **Define a target and features.** The target is what you want to predict; the features are what you predict it from. Every feature must be known when the bot decides; the `data` table above says which columns are. Build longer histories (averages over several rounds, decayed sums) by grouping rows by game.
+3. **Fit, and validate on other games.** Split by whole games, not by rows, because rows from one game are related. Start with a linear regression. Check the fit on the held-out games, not the ones you trained on.
+4. **Save the model** to a small file, such as JSON coefficients, and load it once, when the bot is created.
+5. **Predict online.** Inside `submit_orders`, compute the *same* features from the observation and turn the prediction into a decision: where to quote, how much, or whether to quote at all. Keep **one definition** of the features and test that the bot and the training data agree; notebook 2 shows a test that does this.
+6. **Evaluate as a trader, not as a model.** A good R² doesn't mean more P&L. Compare your bot with your tuned MV bot on fresh seeds, paired. Then run **ablations**: remove one part at a time to see what each part contributes.
+
+A model is not a strategy. It produces an estimate; your bot decides what to do with it. Notebook 2's model is statistically solid, yet its bot still loses to the MV bot it's built on. Read it before you start.
 
 **Some friendly advice:**
 - **Start simple.** A small model you understand beats a big one you can't explain. Your report has to say what your bot learned and why it helps.
@@ -382,3 +504,69 @@ At grading, every bot runs in a separate process and sees only its observations,
 - **Most of the grade** is the method, the experiments and the reports, not the score alone.
 
 Deliverables, weights and dates will follow.
+
+## API reference
+
+Everything below can be imported from `trading_simulator`. All objects your bot receives are read-only. Prices are in dollars.
+
+**`Observation`**, passed to `on_game_start` and `submit_orders`:
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| `round` | int | Cards revealed so far; card `round` was just revealed (0 in `on_game_start`) |
+| `revealed` | tuple of `Card` | The revealed cards, in order. `revealed[-1]` is the newest |
+| `private_cards` | tuple of `PrivateCard` | Your live packet, empty if none. Each has `.position` (1–52) and `.card` |
+| `cash` | float | Your cash |
+| `inventory` | int | Units held; negative when short |
+| `market` | tuple of `MarketRound` | Published data of every finished round, oldest first. `market[-1]` is last round; empty in round 1 |
+| `rules` | `Rules` | The game's fixed settings |
+| `valuation()` | `Valuation` | Exact mean and variance of the payoff given the revealed cards **and your packet** |
+| `public_valuation()` | `Valuation` | The same from the revealed cards only: the "public card value" other traders use |
+
+A `Valuation` has `.mean`, `.variance` and `.sd`. Unknown target cards are treated as equally likely to be any card not yet seen, so these are exact, not estimates. A `Card` has `.value` (1–10), `.rank` (1–13), `.suit` and `.label` (e.g. `'QH'`).
+
+**`MarketRound`**, one per finished round, in `obs.market` and `report.market`:
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| `round` | int | The round |
+| `price` | float or None | Volume-weighted average price of all trades; None if nothing traded |
+| `volume` | int | Units traded in both phases |
+| `buy_initiated`, `sell_initiated` | int | Units bought / sold by market orders in phase 2 |
+| `crossed` | int | Units traded in the phase-1 auction (volume − buy_initiated − sell_initiated) |
+| `best_bid`, `best_ask` | float or None | Best quotes of **other** traders resting after phase 1 |
+
+**`ExecutionReport`**, passed to `on_execution` after each round:
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| `round` | int | The round that just cleared |
+| `orders` | tuple | Your orders as accepted: clipped and rounded to the cent |
+| `fills` | tuple of `Fill` | Your trades this round |
+| `messages` | tuple of str | Why an order was cut, rounded or rejected; empty if nothing happened |
+| `cash`, `inventory` | float, int | Your account after the round |
+| `market` | `MarketRound` | This round's published data, the same record everyone gets |
+
+**`Fill`**: `side` (`'buy'` or `'sell'`), `quantity`, `price`, `phase` (1: your quote crossed in the auction; 2: a market order traded with your quote, or your market order traded), and `signed_quantity` (+ for buys, − for sells).
+
+**`GameEnd`**, passed to `on_game_end`: `payoff` (the asset's value), `pnl` (cash + inventory × payoff), `cash`, `inventory`.
+
+**`Rules`**, in `obs.rules`:
+
+| Attribute | Practice value | Meaning |
+|---|---|---|
+| `tick` | 0.01 | Price grid |
+| `inventory_limit` | 100 | Inventory must stay within ± this |
+| `order_limit` | 20 | Most units per order |
+| `price_min`, `price_max` | −10, 100 | Allowed price range |
+| `targets` | (12, 22, 32, 42, 52) | Positions of the target cards |
+| `signal_probability`, `signal_horizon` | 0.05, 4 | Your chance of a packet per round, and cards per packet |
+| `population` | (('noise', 1), …) | Number of traders of each type |
+
+**Orders you send:**
+
+| Class | Fields | Meaning |
+|---|---|---|
+| `Order(side, price, quantity)` | `'buy'`/`'sell'`, dollars, units | A quote (limit order). It rests for this round only |
+| `MarketOrder(side, quantity, bound=None)` | `'buy'`/`'sell'`, units, dollars or None | Trade now against the book, at worst at `bound`. Unfilled units are cancelled |
+| `quotes(center, half_spread, size)` | | Helper that returns `[Order('buy', center − half_spread, size), Order('sell', center + half_spread, size)]` |

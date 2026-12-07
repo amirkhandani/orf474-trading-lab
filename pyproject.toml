@@ -12,6 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 test = ["pytest>=8"]
 docs = ["Markdown>=3.5"]
+notebooks = ["numpy", "pandas", "matplotlib", "jupyterlab"]
 
 [project.scripts]
 trading-lab = "trading_simulator.cli:main"

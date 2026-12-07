@@ -144,6 +144,78 @@ def results_block(rows):
 </div>'''
 
 
+def _round(x, digits=2):
+    return f'{x:.{digits}f}' if isinstance(x, float) else repr(x)
+
+
+def _obj(o, digits=2):
+    """A dataclass as Python-style text, with floats rounded (to cents by default)."""
+    fields = ', '.join(f'{k}={_round(getattr(o, k), digits)}' for k in o.__dataclass_fields__)
+    return f'{type(o).__name__}({fields})'
+
+
+def trace_block(market, seed, round_):
+    """What the starting bot sees, sends and gets back in one real round."""
+    log = {}
+
+    class Tracer:
+        def __init__(self, inner):
+            self.inner = inner
+
+        def on_game_start(self, obs):
+            self.inner.on_game_start(obs)
+
+        def submit_orders(self, obs):
+            orders = self.inner.submit_orders(obs)
+            if obs.round in (round_, round_ + 1):
+                log[obs.round] = dict(obs=obs, orders=orders)
+            return orders
+
+        def on_execution(self, report):
+            if report.round == round_:
+                log['report'] = report
+
+        def on_game_end(self, result):
+            pass
+
+    bot = load_bot(BOT)
+    play_one(market, seed, lambda rng: Tracer(bot(rng)))
+    obs, orders, report, nxt = log[round_]['obs'], log[round_]['orders'], log['report'], log[round_ + 1]['obs']
+    value = obs.valuation()
+    lam, h = 0.005, 1.0
+    res = value.mean - lam * value.variance * obs.inventory
+    cards = ', '.join(c.label for c in obs.revealed[-3:])
+    lines = [
+        f'# 1. Before deciding: the Observation passed to submit_orders in round {round_}',
+        f'obs.round              {obs.round}                  # card {obs.round} ({obs.revealed[-1].label}) was just revealed',
+        f'obs.revealed[-3:]      ({cards})',
+        f'obs.private_cards      {obs.private_cards}' + ('                  # no packet this round' if not obs.private_cards else ''),
+        f'obs.cash               {obs.cash:.2f}',
+        f'obs.inventory          {obs.inventory}',
+        f'obs.valuation()        Valuation(mean={value.mean:.2f}, variance={value.variance:.2f})',
+        f'obs.market[-1]         {_obj(obs.market[-1])}',
+        '',
+        '# 2. The MV bot\'s arithmetic (risk_aversion 0.005, half_spread 1.00, size 10)',
+        f'reservation = {value.mean:.2f} − 0.005 × {value.variance:.2f} × ({obs.inventory}) = {res:.2f}',
+        f'returns  {", ".join(_obj(o, 4) for o in orders)}',
+        '',
+        f'# 3. After the round: the ExecutionReport passed to on_execution',
+        f'report.orders          ({", ".join(_obj(o) for o in report.orders)})   # bid rounded down, ask up',
+    ] + [f'report.fills[{i}]        {_obj(f)}' for i, f in enumerate(report.fills)] + [
+        f'report.messages        {report.messages}',
+        f'report.cash            {report.cash:.2f}',
+        f'report.inventory       {report.inventory}',
+        f'report.market          {_obj(report.market)}',
+        '',
+        f'# 4. Next round: the same facts arrive in the new Observation',
+        f'obs.round              {nxt.round}                  # card {nxt.round} ({nxt.revealed[-1].label}) was just revealed',
+        f'obs.cash, obs.inventory  {nxt.cash:.2f}, {nxt.inventory}',
+        f'obs.market[-1]         {_obj(nxt.market[-1])}',
+        f'obs.valuation().mean   {nxt.valuation().mean:.2f}',
+    ]
+    return f'<pre class="code"><code>{html.escape(chr(10).join(lines))}</code></pre>'
+
+
 def sections(body):
     """Split rendered HTML at h2 headings; return (intro, [(id, title, html)])."""
     pieces = re.split(r'(<h2>.*?</h2>)', body)
@@ -172,6 +244,7 @@ def build(output, games, seed, start=1, draft=True):
     body = body.replace('<!-- replay -->', '<div id="replay"></div>')
     body = body.replace('<!-- results -->', results_block(rows))
     body = body.replace('<!-- auction -->', '<figure class="auction-fig">' + auction_svg() + '</figure>')
+    body = body.replace('<!-- trace -->', trace_block(market, seed, 11))
     body = body.replace('<!-- template -->', f'<pre class="code"><code>{html.escape(BOT.read_text())}</code></pre>')
     intro, parts = sections(body)
     intro = f'<header class="hero">{DRAFT if draft else ""}{intro.strip()}{HERO}</header>'
