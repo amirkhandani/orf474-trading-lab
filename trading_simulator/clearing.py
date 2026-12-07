@@ -1,4 +1,4 @@
-"""Two-phase clearing, as in instructor/market_rules_agreed.md.
+"""Two-phase clearing, as described in docs/GUIDE.md.
 
 All prices are integers in half-cents (1 = $0.005), so there is no rounding
 error. Quotes are on whole-cent ticks, so the phase-1 price (lo + hi) / 2 is

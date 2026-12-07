@@ -1,4 +1,4 @@
-"""The clearing rules of instructor/market_rules_agreed.md."""
+"""The clearing rules described in docs/GUIDE.md."""
 import random
 
 from trading_simulator.clearing import Quote, Take, allocate, call_auction, clear

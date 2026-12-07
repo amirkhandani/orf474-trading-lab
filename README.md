@@ -2,7 +2,7 @@
 
 The ORF 474 final project. Write a trading bot for a simulated market in a card-based asset.
 
-**Start here:** open [docs/WALKTHROUGH.html](docs/WALKTHROUGH.html) in a browser. It is one offline page with the game, the market rules, the other traders, a real game replayed round by round, how to write a bot, the tools, how to approach each part, and an API reference. Its source is [docs/GUIDE.md](docs/GUIDE.md).
+**Start here:** read the walkthrough online at **https://amirkhandani.github.io/orf474-trading-lab/docs/WALKTHROUGH.html**, or open [docs/WALKTHROUGH.html](docs/WALKTHROUGH.html) from your copy in a browser. It is one offline page with the game, the market rules, the other traders, a real game replayed round by round, how to write a bot, the tools, how to approach each part, and an API reference. Its source is [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Install
 
