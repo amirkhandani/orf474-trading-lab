@@ -21,7 +21,15 @@
 
   window.mountHero = function (host, data) {
     const R = data.rounds, N = R.length, targets = new Set(data.targets);
-    const W = 900, H = 504;
+    /* Phones in portrait get a narrower, taller drawing: the deck in four rows and the names above the traders. */
+    const narrow = host.clientWidth < 600;
+    const PER = narrow ? 13 : 26, ROWS = 52 / PER;
+    const W = narrow ? 440 : 900;
+    const deckH = 14 + ROWS * 58;
+    const ROWGAP = narrow ? 100 : 70;
+    const bookY = narrow ? deckH + 50 + ROWGAP : 248;
+    const chartTop = narrow ? bookY + ROWGAP + 100 : 364;
+    const H = chartTop + 140;
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'hero-svg', role: 'img',
       'aria-label': 'Animation of one game: cards are revealed one per round while traders buy and sell.' }, host);
 
@@ -50,10 +58,10 @@
     const playBtn = bar.querySelector('.hero-play'), slider = bar.querySelector('input'), roundLabel = bar.querySelector('.hero-round');
 
     /* the deck: 52 slots in two rows; target slots are outlined */
-    const cw = 29, ch = 40, gap = 4, x0 = (W - 26 * (cw + gap) + gap) / 2;
+    const cw = 29, ch = 40, gap = 4, x0 = (W - PER * (cw + gap) + gap) / 2;
     const slots = [];
     for (let i = 0; i < 52; i++) {
-      const x = x0 + (i % 26) * (cw + gap), y = 14 + Math.floor(i / 26) * (ch + 18);
+      const x = x0 + (i % PER) * (cw + gap), y = 14 + Math.floor(i / PER) * (ch + 18);
       const g = el('g', { class: 'hero-slot' + (targets.has(i + 1) ? ' hero-target' : ''), transform: `translate(${x},${y})` }, svg);
       el('rect', { width: cw, height: ch, rx: 4, class: 'hero-back' }, g);
       const face = el('g', { class: 'hero-face', opacity: 0 }, g);
@@ -64,7 +72,7 @@
     }
 
     /* the market in the middle, three traders on each side */
-    const book = { x: W / 2, y: 248 };
+    const book = { x: W / 2, y: bookY };
     const order = ['noise', 'momentum', 'reversal', 'market_maker', 'informed', 'student'];
     const ids = Object.keys(R[0].agents).sort((a, b) => order.indexOf(kindOf(a)) - order.indexOf(kindOf(b)) || a.localeCompare(b));
     const half = Math.ceil(ids.length / 2), GAUGE = 28;
@@ -73,7 +81,8 @@
     const nodes = {};
     ids.forEach((id, i) => {
       const left = i < half, row = left ? i : i - half;
-      const x = left ? 236 : W - 236, y = book.y - 70 * (half - 1) / 2 + row * 70;
+      const inset = narrow ? 92 : 236;
+      const x = left ? inset : W - inset, y = book.y - ROWGAP * (half - 1) / 2 + row * ROWGAP;
       el('line', { x1: x, y1: y, x2: book.x, y2: book.y, class: 'hero-wire' }, svg);
       const g = el('g', { transform: `translate(${x},${y})` }, svg);
       const color = COLOR[kindOf(id)];
@@ -84,24 +93,26 @@
       el('rect', { x: gx, y: -GAUGE, width: 10, height: 2 * GAUGE, class: 'hero-gauge' }, g);
       const fill = el('rect', { x: gx, y: 0, width: 10, height: 0, fill: color }, g);
       el('line', { x1: gx - 3, x2: gx + 13, y1: 0, y2: 0, class: 'hero-gauge-zero' }, g);
-      const tx = left ? -48 : 48, anchor = left ? 'end' : 'start';
-      el('text', { x: tx, y: -6, 'text-anchor': anchor, class: 'hero-name' }, g, KIND[kindOf(id)]);
-      const stat = el('text', { x: tx, y: 13, 'text-anchor': anchor, class: 'hero-stat' }, g);
+      const tx = narrow ? 0 : left ? -48 : 48, anchor = narrow ? 'middle' : left ? 'end' : 'start';
+      el('text', { x: tx, y: narrow ? -33 : -6, 'text-anchor': anchor, class: 'hero-name' }, g, KIND[kindOf(id)]);
+      const stat = el('text', { x: tx, y: narrow ? 46 : 13, 'text-anchor': anchor, class: 'hero-stat' }, g);
       const inv = el('tspan', {}, stat);
       el('tspan', {}, stat, ' · P&L ');
       const pnl = el('tspan', {}, stat);
-      const info = el('text', { x: tx, y: 30, 'text-anchor': anchor, class: 'hero-info' }, g);
+      const info = el('text', { x: tx, y: narrow ? 61 : 30, 'text-anchor': anchor, class: 'hero-info' }, g);
       nodes[id] = { x, y, fill, inv, pnl, ring, info };
     });
     el('circle', { cx: book.x, cy: book.y, r: 50, class: 'hero-book' }, svg);
     el('text', { x: book.x, y: book.y - 10, 'text-anchor': 'middle', class: 'hero-book-label' }, svg, 'market');
     const priceText = el('text', { x: book.x, y: book.y + 17, 'text-anchor': 'middle', class: 'hero-price' }, svg, '—');
-    el('text', { x: book.x, y: book.y + 76, 'text-anchor': 'middle', class: 'hero-axis' }, svg,
+    if (!narrow) el('text', { x: book.x, y: book.y + 76, 'text-anchor': 'middle', class: 'hero-axis' }, svg,
       `bars: inventory, full bar = ${FULL} units`);
-    el('text', { x: book.x, y: book.y + 92, 'text-anchor': 'middle', class: 'hero-axis' }, svg, 'long above the line, short below');
+    if (!narrow) el('text', { x: book.x, y: book.y + 92, 'text-anchor': 'middle', class: 'hero-axis' }, svg, 'long above the line, short below');
+    else el('text', { x: book.x, y: book.y + ROWGAP + 82, 'text-anchor': 'middle', class: 'hero-axis' }, svg,
+      `bars: inventory (full = ${FULL} units), long above the line`);
 
     /* price history along the bottom, volume bars underneath */
-    const px0 = 76, px1 = W - 40, py0 = 364, py1 = 430, vy0 = 446, vy1 = 486;
+    const px0 = narrow ? 56 : 76, px1 = W - (narrow ? 14 : 40), py0 = chartTop, py1 = chartTop + 66, vy0 = chartTop + 82, vy1 = chartTop + 122;
     const prices = R.flatMap(r => [r.public_mean, r.price]).filter(v => v != null);
     const lo = Math.min(...prices) - 0.5, hi = Math.max(...prices) + 0.5;
     const vmax = Math.max(1, ...R.map(r => r.volume));
@@ -164,7 +175,7 @@
         n.pnl.setAttribute('class', pnl > 0.004 ? 'hero-pos' : pnl < -0.004 ? 'hero-neg' : '');
         const knows = r && a.packet && a.packet.length;
         n.ring.setAttribute('opacity', knows ? 1 : 0);
-        n.info.textContent = knows ? `knows ${money(a.mean)} vs public ${money(r.public_mean)}` : '';
+        n.info.textContent = knows ? (narrow ? `knows ${money(a.mean)}` : `knows ${money(a.mean)} vs public ${money(r.public_mean)}`) : '';
       });
     }
 
@@ -242,5 +253,16 @@
     clear();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { goTo(N); setPlaying(false); }
     else { label(); setPlaying(true); }
+    return () => { playing = false; clearTimeout(timer); };
+  };
+
+  /* Draw the animation, and redraw it when the page switches between phone-portrait and wider layouts. */
+  window.mountHeroResponsive = function (host, data) {
+    let narrow = host.clientWidth < 600, stop = window.mountHero(host, data);
+    window.addEventListener('resize', () => {
+      const now = host.clientWidth < 600;
+      if (now === narrow) return;
+      narrow = now; stop(); host.innerHTML = ''; stop = window.mountHero(host, data);
+    });
   };
 })();

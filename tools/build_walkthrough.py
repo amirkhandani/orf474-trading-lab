@@ -255,7 +255,7 @@ def build(output, games, seed, start=1, draft=True):
 <p class="foot">Built from the Trading Lab engine; the replay and results are real simulations.</p></aside>
 <main class="guide" id="top">{content}</main>
 <script>window.addEventListener("DOMContentLoaded",()=>{{const d=JSON.parse(document.getElementById("data").textContent);
-mountHero(document.getElementById("hero"),d);mountReplay(document.getElementById("replay"),d);}})</script>'''
+mountHeroResponsive(document.getElementById("hero"),d);mountReplay(document.getElementById("replay"),d);}})</script>'''
     css = (ROOT / 'tools' / 'guide.css').read_text()
     hero = (ROOT / 'tools' / 'hero.js').read_text()
     Path(output).write_text(page('Trading Lab · ORF 474', shell, replay, extra_css=css, extra_js=hero))

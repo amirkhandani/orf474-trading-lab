@@ -222,6 +222,7 @@ Below is one real game in the practice market, played by the starting MV bot wit
 - **Also in round 12.** Now holding 22 units (it already had 2 before the packet), the informed trader leans hard: its ask drops to $33.90, below its own value, and it sells 10 units back to the starting bot at $34.12. It's taking profit.
 
 How to read the page:
+- **The deck:** at the top, the cards revealed so far. Target cards are outlined, and the current round's card is highlighted. Tap a card to jump to its round.
 - **The charts:** three panels stacked on one round axis. Top: prices, with volume underneath (split into units crossed in phase 1, buy-initiated and sell-initiated). Middle: every trader's marked P&L. Bottom: every trader's inventory. Dashed lines mark the target cards. Shading marks rounds when the informed trader knows a target card (blue) and when your bot holds a packet (orange). Hover over a line to see that trader's P&L, inventory and any packet. Click a chart to jump to a round, and click a trader's name to hide or show it.
 - **Below the charts:** what happened in the chosen round, in four steps. Use the slider or the arrow keys to move between rounds.
 

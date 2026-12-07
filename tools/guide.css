@@ -86,3 +86,10 @@ body{display:grid;grid-template-columns:15rem 1fr;min-height:100vh}
 .auction-dot{fill:var(--ink)}.auction-note{font:bold 13px 'Times New Roman',Times,serif;fill:var(--ink)}
 .auction-sub{font:12px 'Times New Roman',Times,serif;fill:var(--grey)}
 .draft{background:var(--tan);border-left:4px solid var(--orange);padding:.45rem .8rem;margin:0 0 1rem;font-size:1rem}
+@media (max-width:600px){
+.hero-stage{padding:.5rem .4rem .3rem}
+.hero-bar{flex-wrap:wrap}
+.hero-bar input{order:5;flex-basis:100%}
+.hero-bar .hero-round{margin-left:auto;min-width:0}
+.hero-svg .hero-name{font-size:16px}
+}

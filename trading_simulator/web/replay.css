@@ -55,6 +55,22 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 'Times New Roma
 .rp-toggle button[aria-pressed=false]{opacity:.4;text-decoration:line-through}
 .rp-toggle i{display:inline-block;width:14px;height:3px;margin-right:5px;border-radius:2px}
 @media (max-width:820px){.rp-cols{grid-template-columns:1fr}}
+.rp-deck{margin:1rem 0 0;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem}
+.rp-deck-svg{width:100%;height:auto;display:block;margin-top:.3rem}
+.rp-dc rect{fill:var(--tan);stroke:var(--border);stroke-width:1}
+.rp-dc text{font:bold 13px 'Times New Roman',Times,serif;fill:var(--ink)}
+.rp-dc text.rp-dc-red{fill:var(--orange-dark)}
+.rp-dc-up rect{fill:#fff}
+.rp-dc-target rect{stroke:var(--orange);stroke-width:2}
+.rp-dc .rp-dc-pays{font:bold 9px 'Times New Roman',Times,serif;fill:var(--orange);text-transform:uppercase;letter-spacing:.05em}
+.rp-dc-now rect{fill:var(--cream);stroke:var(--ink);stroke-width:3}
+@media (max-width:600px){
+.rp-card{overflow-x:auto}
+.rp-table td,.rp-table th{white-space:nowrap}
+.rp-book{grid-template-columns:1fr}
+.rp-fields td:nth-child(3){white-space:normal;min-width:9rem}
+.rp-controls{gap:.4rem}.rp-label{min-width:0}
+}
 code{font:.85em ui-monospace,Menlo,monospace;background:var(--cream);padding:.05em .3em;border-radius:3px}
 .rp-band-me{fill:var(--orange);opacity:.13}.rp-band-inf{fill:var(--slate);opacity:.12}
 .k-band-me,.k-band-inf{height:10px!important;width:14px!important;border-radius:1px!important}

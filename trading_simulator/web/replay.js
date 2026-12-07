@@ -112,6 +112,30 @@
     return r => { cursor.setAttribute('x1', x(r)); cursor.setAttribute('x2', x(r)); };
   }
 
+  /* The deck: 52 cards, face up once revealed; target cards outlined; the current card highlighted. */
+  function deckStrip(host, R, targets, narrow, onPick) {
+    const per = narrow ? 13 : 26, cw = 29, ch = 40, gap = 4, rowH = ch + 15;
+    const W = per * (cw + gap) - gap + 4, H = (52 / per) * rowH + 2;
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'rp-deck-svg', role: 'img', 'aria-label': 'The deck: cards revealed so far' }, host);
+    const cards = [];
+    for (let i = 0; i < 52; i++) {
+      const g = svg('g', { class: 'rp-dc' + (targets.has(i + 1) ? ' rp-dc-target' : ''),
+        transform: `translate(${2 + (i % per) * (cw + gap)},${2 + Math.floor(i / per) * rowH})` }, s);
+      svg('rect', { width: cw, height: ch, rx: 4 }, g);
+      const label = svg('text', { x: cw / 2, y: ch / 2 + 5, 'text-anchor': 'middle' }, g);
+      if (targets.has(i + 1)) svg('text', { x: cw / 2, y: ch + 11, 'text-anchor': 'middle', class: 'rp-dc-pays' }, g).textContent = 'pays';
+      if (i < R.length) { g.style.cursor = 'pointer'; g.addEventListener('click', () => onPick(i + 1)); }
+      cards.push({ g, label });
+    }
+    return t => cards.forEach(({ g, label }, i) => {
+      const up = i < t, card = up ? R[i].card : '';
+      g.classList.toggle('rp-dc-up', up);
+      g.classList.toggle('rp-dc-now', i === t - 1);
+      label.textContent = up ? cardText(card) : '';
+      label.setAttribute('class', up && 'DH'.includes(card.slice(-1)) ? 'rp-dc-red' : '');
+    });
+  }
+
   function niceTicks(lo, hi, count) {
     const step0 = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
     const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
@@ -147,6 +171,15 @@
     const traderLegend = '<div class="rp-legend rp-toggle">' + ids.map(id =>
       `<button type="button" data-key="${id}" aria-pressed="true"><i style="background:${COLOR[kindOf(id)]}"></i>${esc(name(id, data.bot))}</button>`).join('') + '</div>';
     root.classList.add('rp');
+    const narrow = root.clientWidth < 600;     // phones in portrait: a narrower drawing, so the text stays readable
+    if (!root.dataset.rpResize) {
+      root.dataset.rpResize = '1';
+      let wasNarrow = narrow;
+      window.addEventListener('resize', () => {
+        const now = root.clientWidth < 600;
+        if (now !== wasNarrow) { wasNarrow = now; window.mountReplay(root, Object.assign({}, data, { start: +root.dataset.rpRound || data.start })); }
+      });
+    }
     root.innerHTML = `
       <div class="rp-head">
         <div><h2>${esc(data.bot)} · ${esc(data.market)} market · seed ${data.seed}</h2>
@@ -154,6 +187,7 @@
         (cash ${money(data.final[me].cash)}, inventory ${data.final[me].inventory})</p>
         ${hidden ? '<p class="rp-note">Evaluation market: only what your bot could see is shown.</p>' : ''}</div>
       </div>
+      <figure class="rp-deck"><figcaption class="rp-muted rp-sub">The deck: cards revealed so far. Outlined cards are the target cards; the current card is highlighted. Tap a card to jump to its round.</figcaption><div class="rp-deck-host"></div></figure>
       <figure class="rp-stack">
         <figcaption>${legend([['k-mean', 'public card value'], ['k-bid', 'others’ best bid (what your bot sees)'], ['k-ask', 'others’ best ask'], ['k-vwap', 'traded price'], ['k-crossv', 'volume: crossed in phase 1'], ['k-buyv', 'buy-initiated'], ['k-sellv', 'sell-initiated']].concat(hidden ? [] : [['k-band-inf', 'informed trader knows a target card']]).concat([['k-band-me', (hidden ? 'you hold' : esc(data.bot) + ' holds') + ' a packet']]))}
           ${traderLegend}<span class="rp-muted rp-sub">The three charts share one round axis. Marked P&amp;L = cash + inventory × public card value. Hover for details; click a chart to jump to that round${hidden ? '' : ', and a trader’s name to hide or show it'}.</span></figcaption>
@@ -169,7 +203,7 @@
       </div>
       <div class="rp-round"></div>`;
     const pick = r => show(r);
-    const SIZE = { width: 900, height: 236 };     // every panel: same width, same height, same left margin
+    const SIZE = narrow ? { width: 470, height: 230 } : { width: 900, height: 236 };   // every panel: same width, height and left margin
     const informed = ids.filter(id => kindOf(id) === 'informed');
     const isTarget = new Set(data.targets);
     const bands = [{ cls: 'rp-band-me', on: R.map(r => r.agents[me].packet.length > 0) }];
@@ -202,6 +236,7 @@
         + informed.map(id => packetLine(r.agents[id], r, esc(name(id)) + ': ')).join('')
         + packetLine(mine, r, esc(name(me, data.bot)) + ': ');
     };
+    const showDeck = deckStrip($('.rp-deck-host', root), R, isTarget, narrow, pick);
     const cursors = [
       chart($('.c-price', root), [
         { values: R.map(r => r.agents[me].best_bid), cls: 's-bid', kind: 'step' },
@@ -239,6 +274,8 @@
     function show(t) {
       cur = t; slider.value = t;
       cursors.forEach(c => c(t));
+      showDeck(t);
+      root.dataset.rpRound = t;
       const r = R[t - 1];
       $('.rp-label', root).textContent = `Round ${t} of ${n}`;
       const row = id => {
